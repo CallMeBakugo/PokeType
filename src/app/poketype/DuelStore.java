@@ -40,11 +40,28 @@ final class DuelStore {
         JSONArray all=data.getJSONObject("summary").getJSONObject(side).getJSONArray("rows");
         JSONArray known=pair(data).getJSONArray("seen");
         JSONArray result=new JSONArray();
+        if (!"foe".equals(side) || known.length()==0) return all;
         for(int i=0;i<all.length();i++) {
             JSONObject row=all.getJSONObject(i);
-            if (!"foe".equals(side) || known.length()<4 || seen(known,row.getString("id"))) result.put(row);
+            if (seen(known,row.getString("id"))) result.put(row);
+        }
+        if(known.length()<4) for(int i=0;i<all.length();i++) {
+            JSONObject row=all.getJSONObject(i);
+            if (!seen(known,row.getString("id"))) result.put(row);
         }
         return result;
+    }
+
+    static void checkpoint(JSONObject pair) throws JSONException {
+        JSONArray undo=pair.optJSONArray("undo");
+        if(undo==null) { undo=new JSONArray(); pair.put("undo",undo); }
+        JSONObject turn=pair.optJSONObject("turn"), notes=pair.optJSONObject("notes");
+        JSONObject record=new JSONObject().put("foe",pair.getString("foe"))
+                .put("seen",new JSONArray(pair.getJSONArray("seen").toString()))
+                .put("notes",notes==null?new JSONObject():new JSONObject(notes.toString()))
+                .put("turn",turn==null?new JSONObject():turn.getJSONObject("foe"));
+        if(undo.length()>=12) undo.remove(0);
+        undo.put(record);
     }
 
     static void write(Context c, JSONObject data, boolean resetPages) {

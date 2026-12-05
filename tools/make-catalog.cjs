@@ -40,7 +40,7 @@ function register(game, mon, moves) {
                 acc: accuracy ? JSON.parse(accuracy[1]) : move.accuracy,
                 ...(move.flags.charge ? {charge: true} : {}),
                 ...(move.flags.recharge ? {recharge: true} : {}),
-                ...(move.recoil ? {recoil: true} : {}),
+                ...(move.recoil ? {recoil: move.recoil} : {}),
                 ...(move.selfdestruct ? {faint: true} : {}),
                 ...(move.ohko ? {ohko: true} : {}),
                 ...(move.multihit ? {hits: move.multihit} : {}),
@@ -77,6 +77,8 @@ function register(game, mon, moves) {
         register('sv', mon, moves);
     }
     for (const [game, dex] of Object.entries(result)) {
+        dex.items = (game === 'ch' ? [...calc.Generations.get(0).items] : [...sv.items].filter(item => !item.isNonstandard && item.gen <= 9))
+            .map(item => item.name).sort();
         console.log(game, Object.keys(dex.species).length, 'species/forms,', Object.keys(dex.moves).length, 'moves.');
     }
     fs.writeFileSync(output, 'var BattleDex = ' + JSON.stringify(result) + ';\n');

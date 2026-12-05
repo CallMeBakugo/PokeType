@@ -37,5 +37,8 @@
     <TextView android:id="@+id/foe_also2" android:text="" android:textSize="12sp" android:textColor="#FFD1BB" android:layout_width="match_parent" android:layout_height="24dp" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:gravity="center_vertical" android:maxLines="1" android:ellipsize="end" />
     <TextView android:id="@+id/foe_also3" android:text="" android:textSize="12sp" android:textColor="#FFD1BB" android:layout_width="match_parent" android:layout_height="24dp" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:gravity="center_vertical" android:maxLines="1" android:ellipsize="end" />
   </LinearLayout>
-  <TextView android:id="@+id/duel_seen" android:text="+  Mark seen" android:textSize="12sp" android:textColor="#FFD1BB" android:layout_width="match_parent" android:layout_height="27dp" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:gravity="end|center_vertical" />
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+  <TextView android:id="@+id/duel_order" android:layout_width="0dp" android:layout_height="27dp" android:layout_weight="1" android:gravity="center_vertical" android:maxLines="1" android:ellipsize="end" android:textColor="#B6BEC6" android:textSize="11sp" />
+  <TextView android:id="@+id/duel_seen" android:text="+  Mark seen" android:textSize="12sp" android:textColor="#FFD1BB" android:layout_width="wrap_content" android:layout_height="27dp" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:gravity="end|center_vertical" />
+  </LinearLayout>
 </LinearLayout>

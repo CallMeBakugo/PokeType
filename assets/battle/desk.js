@@ -30,7 +30,7 @@ function face(species,scale) {
     return v;
 }
 function fighter(side) {
-    const mine=side==='you', m=mon(side);
+    const mine=side==='you', m=summary[side];
     const v=btn('fighter '+(mine?'mine':'foe'),'',()=>pickSpecies(side));
     v.setAttribute('aria-label','Change '+(mine?'your Pokémon':'opponent')+', '+m.name);
     v.append(el('span','eyebrow',mine?'Your Pokémon':'Opponent'),el('span','arrow','▾'),face(m,1.8),
@@ -44,13 +44,17 @@ function rerank(save=true) {
 }
 function switchTab(side) {tab=side;limit=20;render();}
 function highlights(side) {
-    const mine=side==='you',r=B.visible(state,side,summary)[0];
+    const mine=side==='you',r=mine?summary.you.rows[0]:B.threat(p(),summary);
+    const target=summary[mine?'foe':'you'];
     const seen=!mine && r && p().seen.includes(r.id);
     const b=btn('hero'+(mine?'':' enemy'),'',()=>{switchTab(side);$('ranked').scrollIntoView({block:'nearest'});});
-    b.append(el('span','eyebrow',mine?'Strongest hit':seen?'Confirmed threat':'Possible threat'),
+    b.append(el('span','eyebrow',mine?(r && r.finish?'Finishing move':'Strongest hit'):seen?'Confirmed threat':'Possible threat'),
         el('strong','hero-name',r && r.damaging?r.name:'No direct hit'),
-        el('span','hero-range',r && r.damaging?r.range:'—'));
-    if(r && r.damaging && r.note) b.append(el('span','hero-note',r.note));
+        el('span','hero-range',r && r.damaging?(target.hp<target.max?hpRange(r):r.range):'—'));
+    if(r && r.damaging && (r.koText || r.note)) {
+        const note=r.koText && r.priority>0?r.koText+' · Priority +'+r.priority:r.koText || r.note;
+        b.append(el('span','hero-note',note));
+    }
     return b;
 }
 function toggleSeen(id) {
@@ -62,6 +66,7 @@ function alertLimit() {
     $('sheet-body').append(el('p','blurb','Unmark a confirmed move before recording a different one.'));
 }
 function render(){
+    renderTurn();
     $('game').value=state.game;
     $('match').replaceChildren(fighter('you'),fighter('foe'));
     $('highlights').replaceChildren(highlights('you'),highlights('foe'));
@@ -81,7 +86,7 @@ function render(){
     for(const row of rows.slice(0,limit)) {
         const card=el('div','move'), line=el('div','row-top');
         line.append(el('span','move-name',row.name),el('span','percent',row.range));
-        card.append(line,el('div','meta',[row.type,row.cat,row.note].filter(Boolean).join(' · ')));
+        card.append(line,el('div','meta',[row.type,row.cat,row.low!==undefined?hpRange(row):'',row.note,row.koText].filter(Boolean).join(' · ')));
         if(tab==='foe') {
             const known=p().seen.includes(row.id);
             const button=btn('confirm',known?'✓ Confirmed · undo':'+ Mark seen',()=>toggleSeen(row.id));
@@ -145,7 +150,7 @@ function field(label,values,selected,onChange) {
 }
 function editBuild(side) {
     const b=B.build(state,side);
-    let draft={ability:b.ability,profile:b.profile,moves:b.moves.slice()};
+    let draft=Planner.clone(b);
     const m=mon(side);
     const draw=()=>{
         sheet(m.name+' build');
@@ -160,8 +165,15 @@ function editBuild(side) {
             });
             row.append(el('em','',String(i+1)),el('strong','',move.name),el('small','',move.type+'  ›'));box.append(row);
         });
+        if(draft.moves.length<4 && draft.moves.length<m.moves.length) box.append(btn('wide','Add a move',()=>searchList('Add a move',m.moves.filter(id=>!draft.moves.includes(id)).map(id=>({id,name:dex().moves[id].name})),o=>{draft.moves.push(o.id);draw();},{back:draw})));
+        box.append(btn('wide','Held item · '+(m.item || draft.item || 'None'),()=>{
+            if(m.item) return;
+            chooseItem(draft.item,item=>{draft.item=item;draw();},draw);
+        }));
+        box.lastChild.disabled=!!m.item;
+        if(draft.evs || draft.nature || draft.ivs) box.append(el('p','blurb',trainingLabel(draft)));
         box.append(field('Ability',m.abilities.map(a=>[a,a]),draft.ability,v=>{draft.ability=v;}),
-            field('Training',Object.entries(B.profiles).map(([k,v])=>[k,v[0]]),draft.profile,v=>{draft.profile=v;}),
+            field('Training',(draft.evs || draft.nature?[['imported','Imported spread']]:[]).concat(Object.entries(B.profiles).map(([k,v])=>[k,v[0]])),draft.evs || draft.nature?'imported':draft.profile,v=>{if(v==='imported')return;draft.profile=v;delete draft.evs;delete draft.nature;draw();}),
             btn('save','Save build',()=>{B.saveBuild(state,side,draft);closeSheet(true);rerank();}),
             btn('wide','Use starter build',()=>{draft=B.starter(state,side);draw();}));
     };draw();
@@ -175,10 +187,11 @@ function record() {
 function rules(){
     sheet('Battle assumptions');
     const b=$('sheet-body');for(const t of [
-        'Ranges show the percentage of the defender’s maximum HP lost on a hit. Moves are ranked by the midpoint of that range. Accuracy, charge turns, recoil and recharge appear beside moves.',
-        'Level 50 singles, full HP and simultaneous entry. The default uses neutral natures and no training. Both builds can change ability and training. Only form-required items are equipped. Starting weather and terrain come from entry abilities.',
-        'Physical and special attacker profiles maximize the relevant attack and Speed. Wall profiles maximize HP and the selected defense. Tera, manual field changes, status and in-battle stat boosts are outside this estimate.',
-        'Possible threats come from the example build. Scout all moves expands to the opponent’s game-specific move pool. Once you confirm four moves, only those four appear.',
+        'Each range gives damage on a hit at level 50. A KO estimate compares rolls with the entered HP. Percent entries round to the nearest HP. The active builds start at full HP.',
+        'Finishing moves rank by estimated one-hit KO chance with accuracy, then priority and recoil or recharge. Other attacks rank by damage. Accuracy assumes ordinary conditions and no accuracy or evasion stages. Variable hit counts can give a range without exact odds.',
+        'Turn order compares the two selected moves using priority, Speed and Trick Room. Flinches, random turn-order effects, forced moves, critical hits and a full sequence of actions are outside the estimate. Status moves have no damage ranking.',
+        'Use Field for weather, terrain, screens, doubles and switch-in hazards. Doubles estimates one attacker against one target and assumes spread moves have multiple targets. Switch focus to look at a partner. Passive partner effects include Friend Guard, Battery, Power Spot, Steely Spirit and Flower Gift.',
+        'Scout all moves explores the full move pool. The threat card prefers observed attacks. Notebook remembers moves, abilities and items for this battle. Each side and game has its own example or edited builds.',
         'Data and calculation run on this device. Game data comes from Pokémon Showdown and @pkmn. Damage uses @smogon/calc. Pokémon artwork belongs to its respective owners.'
     ]) b.append(el('p','blurb',t));
 }
@@ -196,4 +209,3 @@ window.refreshBattle=()=>{
         if(JSON.stringify(summary)!==JSON.stringify(saved.summary)) PokeType.save(JSON.stringify({state,summary}));
     }
 };
-window.refreshBattle();

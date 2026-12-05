@@ -56,10 +56,12 @@ public final class DuelWidget extends AppWidgetProvider {
             if(!expected.equals(rows.getJSONObject(page).getString("id"))) {render(c,id);return;}
             if("seen".equals(action)) {
                 JSONArray known=DuelStore.pair(data).getJSONArray("seen");
+                if(!DuelStore.seen(known,expected) && known.length()>=4) return;
+                DuelStore.checkpoint(DuelStore.pair(data));
                 if(DuelStore.seen(known,expected)) {
                     for(int i=0;i<known.length();i++) if(expected.equals(known.getString(i))) {known.remove(i);break;}
                 } else if(known.length()<4) known.put(expected);
-                DuelStore.write(c,data,false);
+                DuelStore.write(c,data,true);
             } else {
                 DuelStore.prefs(c).edit().putInt(side+id,(page+1)%rows.length()).apply();
                 render(c,id);
@@ -127,12 +129,17 @@ public final class DuelWidget extends AppWidgetProvider {
             int page=DuelStore.prefs(c).getInt(side+id,0)%rows.length();
             JSONObject row=rows.getJSONObject(page);
             String move=row.getString("id"),name=row.getString("name"),range=row.getString("range");
+            JSONObject target=summary.getJSONObject(mine?"foe":"you");
+            if(target.optInt("hp")<target.optInt("max") && row.has("low")) {
+                int lo=row.getInt("low"), hi=row.getInt("high");
+                range=(lo==hi?Integer.toString(lo):lo+"–"+hi)+" HP";
+            }
             boolean seen=DuelStore.seen(DuelStore.pair(data).getJSONArray("seen"),move);
-            String title=mine?"YOUR MOVE":seen?"CONFIRMED MOVE":"POSSIBLE THREAT";
+            String title=mine?(row.optDouble("finish",0)>0?"FINISHING MOVE":"YOUR MOVE"):seen?"CONFIRMED MOVE":"POSSIBLE THREAT";
             v.setTextViewText(mine?R.id.you_title:R.id.foe_title,title+"   "+(page+1)+"/"+rows.length()+"  ›");
             v.setTextViewText(mine?R.id.you_name:R.id.foe_name,name);
             v.setTextViewText(mine?R.id.you_pct:R.id.foe_pct,range);
-            String note=row.optString("note");
+            String note=row.optString("koText",row.optString("note"));
             v.setTextViewText(mine?R.id.you_note:R.id.foe_note,note);
             v.setViewVisibility(mine?R.id.you_note:R.id.foe_note,note.isEmpty()?android.view.View.GONE:android.view.View.VISIBLE);
             int view=mine?R.id.you_card:R.id.foe_card;
@@ -152,6 +159,24 @@ public final class DuelWidget extends AppWidgetProvider {
                 v.setTextViewText(R.id.duel_seen,seen?"✓  Seen · undo":"+  Mark seen");
                 v.setContentDescription(R.id.duel_seen,(seen?"Unmark ":"Mark as seen ")+name);
                 v.setOnClickPendingIntent(R.id.duel_seen,tap(c,id,"seen",move));
+            }
+        }
+        JSONObject you=summary.getJSONObject("you"),foe=summary.getJSONObject("foe");
+        if(you.has("speed") && foe.has("speed")) {
+            JSONArray yr=DuelStore.rows(data,"you"),fr=DuelStore.rows(data,"foe");
+            if(yr.length()>0 && fr.length()>0) {
+                JSONObject ym=yr.getJSONObject(DuelStore.prefs(c).getInt("you"+id,0)%yr.length());
+                JSONObject fm=fr.getJSONObject(DuelStore.prefs(c).getInt("foe"+id,0)%fr.length());
+                int first=Integer.compare(ym.optInt("priority"),fm.optInt("priority"));
+                if(first==0) {
+                    first=Integer.compare(you.getInt("speed"),foe.getInt("speed"));
+                    JSONObject field=DuelStore.pair(data).optJSONObject("field");
+                    if(field!=null && field.optBoolean("trickRoom")) first=-first;
+                }
+                String order=first==0?"Speed tie":(first>0?you:foe).getString("name")+" first";
+                v.setTextViewText(R.id.duel_order,order);
+                v.setContentDescription(R.id.duel_order,order+" for "+ym.optString("name")+" versus "+fm.optString("name"));
+                v.setOnClickPendingIntent(R.id.duel_order,open(c,id));
             }
         }
         return v;

@@ -10,13 +10,28 @@ PokeType is an offline Android battle reference with a type matchup widget and a
 
 Open **Battle** to compare two Pokémon. The first matchup is Pidgeot versus Charizard in Pokémon Champions. The game selector also includes Scarlet / Violet. The bundled catalogs contain 380 Champions species and forms and 871 Scarlet / Violet species and forms. Each game remembers its matchup.
 
-- Tap a Pokémon to search by species or form. Each side starts with a four-move example where its learnset permits. Starter builds use selected example sets or choose attacking coverage from the species’ learnset.
-- Under **Moves**, select **Yours** or **Opponent**, then **Edit build**. Pick moves, ability and training and tap **Save build**. PokeType remembers these settings locally for that side, species and game.
-- Damage ranges are percentages of the defender’s maximum HP on a successful hit, ranked by range midpoint with accuracy used for a tie. Look for recoil, recharge, accuracy and conditional-move notes. Support moves and moves that need more information are labeled separately.
-- **Scout all moves** ranks the opponent's broader move pool. Use **Mark seen** for a visible move or **Record** to find any move the opponent can learn. Recording four narrows the threat list to those four. Tap a confirmed move to undo the observation. Switching opponent clears observations.
-- Tap **Add widget** from Battle to pin **PokeType Battle**. Tap either move card to cycle the rankings. **Mark seen** records the displayed opponent move. Larger layouts show extra moves you can select directly. Battle widgets mirror the active matchup and track their own displayed row.
+### Plan a turn
 
-Calculations use level 50 singles, full HP, chosen abilities and optional training profiles. Entry abilities set starting weather or terrain. The neutral profile has no stat investment. Required form items are included. Manual items, Terastallization, active battle status and mid-battle stat changes are outside this version. Percentages can exceed 100 when a roll would knock out the defender.
+Tap either Pokémon to choose a species or form. Under **Moves**, select a side and tap **Edit build** to change its moves, ability, training or held item. Starter sets are examples. A build with fewer than four moves can gain moves through the editor.
+
+Tap either **HP bar** to enter remaining HP or estimate a percentage. The same sheet controls status, stat stages, Champions Mega Evolution for supported base species, and ordinary Scarlet / Violet Terastallization. All calculations use level 50. Percent entries are rounded to the nearest HP and marked approximate.
+
+Each damaging move shows a range in HP and percent of maximum HP. A possible finisher also shows its one-hit KO odds when the roll distribution supports the estimate. Accuracy, priority, charge, recharge and recoil can change the recommendation. For example, a neutral, untrained Champions Pidgeot’s Quick Attack deals 24–28 HP to the default Charizard. At 20 HP it finishes on every roll, acts before Charizard’s ordinary attacks and avoids Brave Bird’s recoil. Equip Quick Attack to see it in the rankings.
+
+Tap **Turn order** to compare any two displayed moves. Priority resolves first, followed by effective Speed and Trick Room. **Field** controls weather, terrain, screens, Tailwind, Protect and entry hazards. Entry weather and terrain default to the battlers’ abilities.
+
+### Teams and scouting
+
+- **Team** holds up to six Pokémon per game. Add members individually, or paste Showdown sets and review them before replacing the team. The importer checks species, moves, abilities, items and training. It accepts Scarlet / Violet EVs, IVs and ordinary Tera types, or Champions SPs. Imported levels are normalized to 50.
+- The switch-in list compares team members against the opponent’s observed moves. Until a move is recorded, it uses the selected opponent build. Each row shows entry-hazard damage and HP left after the strongest single incoming roll. Bench members start at full HP.
+- **Notebook** records up to four moves per opponent, plus its revealed ability and item. Selecting the same opponent again restores those observations within this battle. **New battle** clears the live conditions and observations for a rematch. **Undo** restores the most recent notebook action. Teams and builds are saved per game.
+- **Scout all moves** expands the opponent’s rankings to its game-specific learnset. The threat card prioritizes confirmed damaging moves. Four confirmed moves narrow the list to those four.
+- In **Field → Doubles**, choose each partner and its ability. Tap **Target** or **Attack with** to change the focused pair. Spread damage assumes the move has multiple targets. Supported partner effects include Friend Guard, Battery, Power Spot, Steely Spirit and Flower Gift.
+- Tap **Add widget** from Battle to pin the **PokeType Battle** widget. It shows finishing moves, confirmed or possible threats and turn order for its displayed pair. Tap a card to cycle, **Mark seen** to record a move, or **Edit** to update the matchup. Larger layouts show extra moves. The app and widget share local battle data.
+
+### Calculation scope
+
+Results describe a single hit or attacking move under the chosen conditions. They assume each battler can act. Accuracy-adjusted odds are estimates. Variable hit counts and special moves can yield conditional ranges. Priority ties use Speed, and equal Speed is labeled as a tie. Random turn-order effects, end-of-turn healing or residual damage, full four-action doubles sequences, and ranked-format team validation are outside this calculation. Stellar Tera and Terapagos transformations are outside the Tera selector.
 
 ## Type widget
 
