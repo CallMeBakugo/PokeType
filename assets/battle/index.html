@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'">
+<title>PokeType Battle</title>
+<link rel="stylesheet" href="battle.css">
+</head>
+<body>
+<main id="desk">
+<header><div class="wordmark"><span class="mark" aria-hidden="true"></span>PokeType</div><button id="pin" class="pin">+ Add widget</button></header>
+<nav aria-label="Mode"><button id="types">Types</button><button class="selected" aria-current="page" disabled>Battle</button></nav>
+<div class="gamebar"><label><span class="sr">Game</span><select id="game"><option value="ch">Pokémon Champions</option><option value="sv">Scarlet / Violet</option></select></label><button id="rules">Lv. 50 singles ⓘ</button></div>
+<section class="match" id="match" aria-label="Battlers"></section>
+<section id="highlights" aria-label="Matchup highlights"></section>
+<section class="moves-panel">
+<div class="moves-head"><h1>Moves</h1><button id="edit" class="link">Edit build ↗</button></div>
+<div class="tabs"><button id="mine">Yours</button><button id="theirs">Opponent</button></div>
+<div id="scout-tools"></div><div id="ranked"></div><button id="more" class="wide" hidden>Show more moves</button>
+</section>
+</main>
+<div class="overlay" id="overlay" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="sheet-head"><h2 id="sheet-title"></h2><button id="close" aria-label="Close">×</button></div><div id="sheet-body"></div></section></div>
+<script src="vendor/calc-data.js"></script><script src="vendor/calc.js"></script><script src="catalog.js"></script><script src="engine.js"></script><script src="desk.js"></script>
+</body></html>

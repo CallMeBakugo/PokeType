@@ -1,0 +1,27 @@
+<?xml version="1.0" ?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/surface" android:padding="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="29dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:layout_width="19dp" android:layout_height="19dp" android:src="@drawable/mark" android:importantForAccessibility="no"/>
+        <TextView android:id="@+id/brand" android:text="Primary type" android:textSize="16sp" android:textColor="#F5F1E7" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="7dp" android:fontFamily="sans-serif-medium" android:singleLine="true"/>
+        <TextView android:id="@+id/top_action" android:text="Cancel" android:textSize="12sp" android:textColor="#CAF395" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:paddingStart="5dp" android:paddingEnd="3dp" android:fontFamily="sans-serif-medium"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:orientation="horizontal" android:layout_weight="1" android:layout_marginTop="3dp">
+        <TextView android:id="@+id/key0" android:text="" android:textSize="14sp" android:textColor="#B3BCC5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:background="@drawable/key" android:layout_marginStart="0dp" android:fontFamily="sans-serif-medium"/>
+        <TextView android:id="@+id/key1" android:text="" android:textSize="14sp" android:textColor="#B3BCC5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:background="@drawable/key" android:layout_marginStart="3dp" android:fontFamily="sans-serif-medium"/>
+        <TextView android:id="@+id/key2" android:text="" android:textSize="14sp" android:textColor="#B3BCC5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:background="@drawable/key" android:layout_marginStart="3dp" android:fontFamily="sans-serif-medium"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:orientation="horizontal" android:layout_weight="1" android:layout_marginTop="3dp">
+        <TextView android:id="@+id/key3" android:text="" android:textSize="14sp" android:textColor="#B3BCC5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:background="@drawable/key" android:layout_marginStart="0dp" android:fontFamily="sans-serif-medium"/>
+        <TextView android:id="@+id/key4" android:text="" android:textSize="14sp" android:textColor="#B3BCC5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:background="@drawable/key" android:layout_marginStart="3dp" android:fontFamily="sans-serif-medium"/>
+        <TextView android:id="@+id/key5" android:text="" android:textSize="14sp" android:textColor="#B3BCC5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:background="@drawable/key" android:layout_marginStart="3dp" android:fontFamily="sans-serif-medium"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:orientation="horizontal" android:layout_weight="1" android:layout_marginTop="3dp">
+        <TextView android:id="@+id/key6" android:text="" android:textSize="14sp" android:textColor="#B3BCC5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:background="@drawable/key" android:layout_marginStart="0dp" android:fontFamily="sans-serif-medium"/>
+        <TextView android:id="@+id/key7" android:text="" android:textSize="14sp" android:textColor="#B3BCC5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:background="@drawable/key" android:layout_marginStart="3dp" android:fontFamily="sans-serif-medium"/>
+        <TextView android:id="@+id/key8" android:text="" android:textSize="14sp" android:textColor="#B3BCC5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="center" android:background="@drawable/key" android:layout_marginStart="3dp" android:fontFamily="sans-serif-medium"/>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="32dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/clear" android:text="Remove type" android:textSize="12sp" android:textColor="#FFD1BB" android:layout_width="0dp" android:layout_height="match_parent" android:gravity="center_vertical" android:layout_weight="1"/>
+        <TextView android:id="@+id/more" android:text="More types   1/2  ›" android:textSize="12sp" android:textColor="#CAF395" android:layout_width="wrap_content" android:layout_height="match_parent" android:gravity="center" android:fontFamily="sans-serif-medium"/>
+    </LinearLayout>
+</LinearLayout>

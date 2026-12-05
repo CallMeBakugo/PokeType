@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">PokeType</string>
+    <string name="widget_desc">Choose a target’s types and see the best and worst moves.</string>
+    <color name="ink">#151A22</color>
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#CAF395</item>
+        <item name="android:statusBarColor">@color/ink</item>
+        <item name="android:navigationBarColor">@color/ink</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <string name="duel_desc">Compare two Pokémon, browse their moves and record what your opponent uses.</string>
+</resources>

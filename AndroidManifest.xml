@@ -1,0 +1,21 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.poketype" android:versionCode="2" android:versionName="1.1.0">
+    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="36"/>
+    <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:theme="@style/AppTheme" android:allowBackup="false" android:supportsRtl="true">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".DuelActivity" android:exported="false" android:windowSoftInputMode="adjustResize" android:launchMode="singleTop"/>
+        <receiver android:name=".DuelWidget" android:exported="false" android:label="PokeType Battle">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/duel_widget"/>
+        </receiver>
+        <activity android:name=".WidgetDetailActivity" android:exported="false" android:taskAffinity="app.poketype.detail" android:excludeFromRecents="true"/>
+        <receiver android:name=".BattleWidget" android:exported="false" android:label="@string/app_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/battle_widget"/>
+        </receiver>
+    </application>
+</manifest>
