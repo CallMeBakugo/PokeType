@@ -65,12 +65,16 @@ final class DuelStore {
     }
 
     static void write(Context c, JSONObject data, boolean resetPages) {
-        SharedPreferences.Editor edit=prefs(c).edit().putString("active",data.toString());
+        String game=data.optJSONObject("state").optString("game");
+        boolean kanto=game.equals("firered") || game.equals("leafgreen");
+        boolean chartChanged=kanto!=prefs(c).getBoolean("kantoChart",false);
+        SharedPreferences.Editor edit=prefs(c).edit().putString("active",data.toString()).putBoolean("kantoChart",kanto);
         if (resetPages) for(int id:DuelWidget.ids(c)) {
             edit.remove("you"+id); edit.remove("foe"+id);
         }
         edit.apply();
         DuelWidget.refresh(c);
+        if(chartChanged) BattleWidget.refreshAll(c);
     }
     private DuelStore() {}
 }

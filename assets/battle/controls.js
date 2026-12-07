@@ -74,8 +74,8 @@ function orderSheet(){
     box.append(el('p','blurb',(who==='tie'?'These moves tie on priority and Speed.':summary[who].name+' acts first for this pair of moves.')+(p().field.trickRoom?' Trick Room is active.':'')),
         el('p','subtle','Assumes both can act. Priority is compared before Speed.'));
 }
-function allSpecies(){
-    return Object.entries(dex().species).map(([id,m])=>({id,name:m.name,icon:m.icon,detail:m.types.join(' / ')})).sort((a,b)=>a.name.localeCompare(b.name));
+function allSpecies(side){
+    return Object.entries(dex().species).filter(([,m])=>side!=='you' || !m.opponentOnly).map(([id,m])=>({id,name:m.name,icon:m.icon,detail:m.types.join(' / ')})).sort((a,b)=>a.name.localeCompare(b.name));
 }
 function teamSheet(){
     sheet('Your team');const box=$('sheet-body'),team=p().team;
@@ -146,15 +146,18 @@ function notebook(){
 function fieldSheet(){
     sheet('Battlefield');const box=$('sheet-body'),f=p().field;
     const update=()=>{const top=box.scrollTop;rerank();fieldSheet();box.scrollTop=top;};
+    const kanto=Planner.gen(state.game)===3;
     box.append(field('Format',[['singles','Singles'],['doubles','Doubles']],f.doubles?'doubles':'singles',v=>{f.doubles=v==='doubles';update();}),
-        field('Weather',[['','From entry abilities'],...vals(['Clear','Sun','Rain','Sand',Planner.rules(state.game)==='ss'?'Hail':'Snow'])],f.weather || '',v=>{f.weather=v;update();}),
+        field('Weather',[['','From entry abilities'],...vals(['Clear','Sun','Rain','Sand',[3,8].includes(Planner.gen(state.game))?'Hail':'Snow'])],f.weather || '',v=>{f.weather=v;update();}));
+    if(kanto)box.append(checkbox('Link battle (disable badge boosts)',f.linkBattle,v=>{f.linkBattle=v;update();}));
+    if(!kanto)box.append(
         field('Terrain',[['','From entry abilities'],...vals(['Clear','Electric','Grassy','Psychic','Misty'])],f.terrain || '',v=>{f.terrain=v;update();}),
         checkbox('Trick Room',f.trickRoom,v=>{f.trickRoom=v;update();}));
     for(const side of Planner.sides){
         const flags=f[side] || (f[side]={});title(box,side==='you'?'Your side':'Opponent’s side');
         if(f.doubles){
             const id=f[side+'Partner'],ally=id && dex().species[Planner.speciesId(id)];
-            box.append(btn('wide','Partner · '+(ally?ally.name:'Choose Pokémon'),()=>searchList('Choose partner',allSpecies().filter(m=>m.id!==p()[side]),m=>{
+            box.append(btn('wide','Partner · '+(ally?ally.name:'Choose Pokémon'),()=>searchList('Choose partner',allSpecies(side).filter(m=>m.id!==p()[side]),m=>{
                 f[side+'Partner']=m.id;f[side+'Ability']=dex().species[m.id].abilities[0];delete f[side+'BenchTurn'];update();
             },{back:fieldSheet,placeholder:'Search Pokémon or form'})));
             if(ally){
@@ -165,9 +168,11 @@ function fieldSheet(){
             }
         }
         for(const [id,label] of [['isTailwind','Tailwind'],['isReflect','Reflect'],['isLightScreen','Light Screen'],['isProtected','Active Protect']]){
+            if(kanto && id==='isTailwind')continue;
             box.append(checkbox(label,flags[id],v=>{flags[id]=v;update();}));
         }
-        if(side==='you') box.append(checkbox('Stealth Rock on entry',flags.isSR,v=>{flags.isSR=v;update();}),
+        if(side==='you' && !kanto) box.append(checkbox('Stealth Rock on entry',flags.isSR,v=>{flags.isSR=v;update();}));
+        if(side==='you')box.append(
             field('Spikes on entry',vals([0,1,2,3]),String(flags.spikes || 0),v=>{flags.spikes=+v;update();}));
     }
     box.append(btn('save','Done',()=>saveClose()));

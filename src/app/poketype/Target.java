@@ -8,12 +8,14 @@ final class Target {
     static final int APP = AppWidgetManager.INVALID_APPWIDGET_ID;
     static final int CLOSED = 0, FIRST = 1, SECOND = 2;
     Type first, second;
+    final boolean kanto;
     int activeSlot = FIRST;
     int slot, keyPage, goodPage, badPage;
     private final SharedPreferences prefs;
 
     Target(Context context, int id) {
-        prefs = context.getSharedPreferences(file(id), Context.MODE_PRIVATE);
+        kanto = DuelStore.prefs(context).getBoolean("kantoChart",false);
+        prefs = context.getSharedPreferences(file(id)+(kanto?"_kanto":""), Context.MODE_PRIVATE);
         if (id != APP && !prefs.contains("first")) {
             Target initial = new Target(context, APP);
             first = initial.first;
@@ -34,6 +36,7 @@ final class Target {
     static String file(int id) { return "target_" + id; }
 
     void choose(int which, Type type) {
+        if(kanto && type==Type.FAIRY) return;
         if (which == FIRST && type != null && type != second) first = type;
         if (which == SECOND && type != first) second = type;
         goodPage = 0;

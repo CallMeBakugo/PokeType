@@ -140,8 +140,7 @@ function searchList(title,items,onPick,opts={}) {
     query.oninput=()=>{count=60; paint();};paint();
 }
 function pickSpecies(side) {
-    const items=Object.entries(dex().species).map(([id,m])=>({id,name:m.name,icon:m.icon,detail:m.types.join(' / ')}))
-        .sort((a,b)=>a.name.localeCompare(b.name));
+    const items=allSpecies(side);
     searchList(side==='you'?'Your Pokémon':'Opponent Pokémon',items,o=>{
         B.setSpecies(state,side,o.id);if(side==='foe')p().foeChosen=true;limit=20;closeSheet(true);rerank();
     },{placeholder:'Search Pokémon or form'});
@@ -156,19 +155,20 @@ function editBuild(side) {
 }
 function record() {
     const items=mon('foe').moves.map(id=>({id,name:dex().moves[id].name,
-        detail:p().seen.includes(id)?'✓ Confirmed · tap to undo':dex().moves[id].type,disabled:p().seen.length>=4&&!p().seen.includes(id)}));
+        detail:p().seen.includes(id)?'✓ Confirmed · tap to undo':B.moveData(state,id,B.build(state,'foe').ivs).type,disabled:p().seen.length>=4&&!p().seen.includes(id)}));
     items.sort((a,b)=>Number(p().seen.includes(b.id))-Number(p().seen.includes(a.id)) || a.name.localeCompare(b.name));
     searchList('Record opponent move',items,o=>{B.mark(state,o.id);closeSheet(true);rerank();});
 }
 function rules(){
     sheet('Battle assumptions');
     const b=$('sheet-body');for(const t of [
+        ...(Planner.gen(state.game)===3?['FireRed and LeafGreen use 17 types. Move type determines physical or special damage. In story battles, the badges from Brock, Lt. Surge, Koga and Blaine boost your Attack, Speed, Defense and both special stats respectively. Mark badges in Gym prep. Select Link battle under Field to switch off these bonuses.']:[]),
         'Ranges use each saved level. Champions uses level 50. Sword and Shield model ordinary, non-Dynamax attacks. A KO estimate compares rolls with the entered HP. Percent entries round to the nearest HP. The active builds start at full HP.',
         'Finishing moves rank by estimated one-hit KO chance with accuracy, then priority and recoil or recharge. Other attacks rank by damage. Accuracy assumes ordinary conditions and no accuracy or evasion stages. Variable hit counts can give a range without exact odds.',
         'Turn order compares the two selected moves using priority, Speed and Trick Room. Flinches, random turn-order effects, forced moves, critical hits and a full sequence of actions are outside the estimate. Status moves have no damage ranking.',
         'Use Field for weather, terrain, screens, doubles and switch-in hazards. Doubles estimates one attacker against one target and assumes spread moves have multiple targets. Switch focus to look at a partner. Passive partner effects include Friend Guard, Battery, Power Spot, Steely Spirit and Flower Gift.',
         'Scout all moves explores the full move pool. The threat card prefers observed attacks. Notebook remembers moves, abilities and items for this battle. Each side and game has its own example or edited builds.',
-        'Data and calculation run on this device. Game data comes from Pokémon Showdown and @pkmn. Damage uses @smogon/calc. Pokémon artwork belongs to its respective owners.'
+        'Data and calculation run on this device. Game data comes from Pokémon Showdown, @pkmn, PokéAPI and pret. Damage uses @smogon/calc. Pokémon artwork belongs to its respective owners.'
     ]) b.append(el('p','blurb',t));
 }
 $('types').onclick=()=>PokeType.types();$('pin').onclick=()=>PokeType.pin();

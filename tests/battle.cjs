@@ -133,6 +133,67 @@ assert.equal(P.readTeam(teamText,'violet')[0].build.level,100);
 assert.equal(P.readTeam('Pidgeot\nLevel: 12\n- Brave Bird','ch')[0].build.level,50);
 assert.ok(!B.dex(trip).species.pidgeot);assert.equal(B.dex(trip).moves.grassyglide.bp,70);
 
+// Upgrade a five-title save in place and keep every new adventure independent.
+const upgrade=B.fresh();
+B.pair(upgrade);
+for(const game of ['diamond','pearl','firered','leafgreen']) delete upgrade.games[game];
+upgrade.games.sword.team=['sobble'];upgrade.games.sword.journey={badges:['Kabu']};
+B.migrate(upgrade);assert.deepEqual(upgrade.games.sword.team,['sobble']);
+assert.deepEqual(upgrade.games.sword.journey.badges,['Kabu']);
+for(const game of ['diamond','pearl','firered','leafgreen']){
+    upgrade.game=game;
+    assert.equal(B.pair(upgrade).team.length,0);assert.equal(J.trail(upgrade).badges.length,0);
+    const kanto=P.rules(game)==='frlg';
+    assert.equal(J.gyms(game).length,8);assert.equal(J.gyms(game)[0][0],kanto?'Brock':'Roark');
+    assert.equal(P.typesFor(game).includes('Fairy'),!kanto);
+    B.pair(upgrade).team.push(B.pair(upgrade).you);J.trail(upgrade).badges.push(J.gyms(game)[0][0]);
+    const dex=B.dex(upgrade);
+    assert.equal(dex.species.clefairy.types[0],kanto?'Normal':'Fairy');
+    assert.equal(dex.species.gengar.abilities[0],kanto?'Levitate':'Cursed Body');
+    assert.equal(dex.moves.shadowball.cat,kanto?'Physical':'Special');
+    assert.equal(dex.moves.bite.cat,kanto?'Special':'Physical');
+    assert.equal(J.learnMethod(upgrade,'pikachu','quickattack'),kanto?'level 11':'level 1');
+    assert.equal(dex.moves.thunderbolt.bp,kanto?95:90);
+    assert.equal(J.coverage(upgrade,'Ghost').resistantTypes.includes('Steel'),kanto);
+    assert.equal(B.battle(upgrade).gameTitle,B.games[game].replace('Pokémon ',''));
+    const starter=kanto?'Squirtle':'Piplup',move=kanto?'Bubble':'Water Gun';
+    B.saveBuild(upgrade,'you',P.readTeam(starter+'\nLevel: 12\n- '+move,game)[0].build);
+    B.saveBuild(upgrade,'foe',{...B.build(upgrade,'foe'),level:12});
+    assert.equal(J.advise(upgrade)[0].move.name,move);
+}
+assert.ok(!P.catalog('diamond').items.includes('Assault Vest'));
+assert.ok(!P.catalog('firered').species.deoxysdefense && !P.catalog('leafgreen').species.deoxysattack);
+assert.equal(P.readTeam('Deoxys\n- Psychic','leafgreen')[0].id,'deoxysdefense');
+assert.equal(P.readTeam('Deoxys\n- Psychic','firered')[0].id,'deoxysattack');
+assert.ok(P.catalog('leafgreen').species.treecko.opponentOnly);
+assert.throws(()=>P.readTeam('Treecko\n- Pound','firered'),/unavailable/);
+assert.equal(P.readTeam('Nidoran♀\n- Scratch','firered')[0].id,'nidoranf');
+assert.equal(P.readTeam('Krabby\n- ViceGrip','firered')[0].build.moves[0],'visegrip');
+assert.equal(P.readTeam('Pikachu\nEVs: 255 Atk / 255 Spe\n- Quick Attack','leafgreen')[0].build.evs.atk,255);
+assert.throws(()=>P.readTeam('Pikachu\nEVs: 255 Atk\n- Quick Attack','diamond'),/spread/);
+const kanto=B.fresh();kanto.game='firered';const kp=B.pair(kanto);
+B.setSpecies(kanto,'you','unown');
+B.saveBuild(kanto,'you',P.readTeam('Unown\n- Hidden Power [Ground]','firered')[0].build);
+assert.equal(row(kanto,'you','hiddenpower').type,'Ground');assert.equal(row(kanto,'you','hiddenpower').cat,'Physical');
+assert.throws(()=>P.readTeam('Unown\nIVs: 31 Spe\n- Hidden Power [Ground]','firered'),/do not match/);
+B.setSpecies(kanto,'you','squirtle');B.setSpecies(kanto,'foe','onix');
+B.saveBuild(kanto,'you',{...B.build(kanto,'you'),moves:['surf','tackle']});
+B.saveBuild(kanto,'foe',{...B.build(kanto,'foe'),ability:'Sturdy',moves:['tackle']});
+const noBadge=B.battle(kanto),ordinary=B.pokemon(kanto,'you').rawStats.atk;
+assert.ok(noBadge.you.rows.find(m=>m.id==='surf').finish>0);
+J.trail(kanto).badges=['Brock','Koga','Blaine','Lt. Surge'];
+const badge=B.battle(kanto),buffed=B.pokemon(kanto,'you').clone().rawStats;
+assert.equal(B.pokemon(kanto,'you').rawStats.atk,ordinary);
+assert.equal(buffed.atk,Math.floor(ordinary*1.1));
+assert.equal(badge.you.speed,Math.floor(noBadge.you.speed*1.1));assert.equal(badge.foe.speed,noBadge.foe.speed);
+assert.ok(badge.you.rows.find(m=>m.id==='surf').high>noBadge.you.rows.find(m=>m.id==='surf').high);
+assert.ok(badge.foe.rows[0].high<=noBadge.foe.rows[0].high);
+kp.field.linkBattle=true;assert.deepEqual(B.battle(kanto),noBadge);
+kanto.game='diamond';B.setSpecies(kanto,'you','squirtle');B.setSpecies(kanto,'foe','onix');
+B.saveBuild(kanto,'you',{...B.build(kanto,'you'),moves:['surf']});
+B.saveBuild(kanto,'foe',{...B.build(kanto,'foe'),ability:'Sturdy'});
+assert.equal(row(kanto,'you','surf').survives,true);
+
 let total=0, slots=0;
 for(const game of Object.keys(B.games)) {
     s.game=game;

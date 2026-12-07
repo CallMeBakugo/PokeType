@@ -7,12 +7,12 @@ function numberEntry(label,value,min,max,changed) {
 function profileEditor(side,slot,options={}) {
     const m=Journey.member(state,slot), draft=Planner.clone(Journey.training(state,side,slot));
     const ch=state.game==='ch', group=B.profiles[draft.profile] || B.profiles.neutral;
-    const cap=ch?32:252, totalCap=ch?66:510;
+    const cap=Planner.evCap(state.game), totalCap=ch?66:510;
     const values={},ivs={};
     let example=options.add && !state.builds[[state.game,side,slot].join('/')];
     let level=ch?50:draft.level || 50, nature=draft.nature || group[1],trainingTab=false;
     for(const stat of Planner.stats){
-        values[stat]=draft.evs?(draft.evs[stat] || 0):group.slice(2).includes(stat)?cap:0;
+        values[stat]=draft.evs?(draft.evs[stat] || 0):group.slice(2).includes(stat)?(ch?32:252):0;
         ivs[stat]=draft.ivs && draft.ivs[stat]!==undefined?draft.ivs[stat]:31;
     }
     function valid(){
@@ -48,11 +48,14 @@ function profileEditor(side,slot,options={}) {
             title(box,'Equipped moves');
             if(example)box.append(el('p','blurb','These are example moves. Replace them with the moves your Pokémon knows.'),btn('link','Clear example moves',()=>{example=false;draft.moves=[];draw();}));
             const pick=i=>{
-                const rows=m.moves.map(id=>({id,name:dex().moves[id].name,detail:dex().moves[id].type+' · '+dex().moves[id].cat,disabled:draft.moves.includes(id)&&id!==draft.moves[i]})).sort((a,b)=>a.name.localeCompare(b.name));
+                const rows=m.moves.map(id=>{
+                    const move=B.moveData(state,id,ivs);
+                    return {id,name:move.name,detail:move.type+' · '+move.cat,disabled:draft.moves.includes(id)&&id!==draft.moves[i]};
+                }).sort((a,b)=>a.name.localeCompare(b.name));
                 searchList('Choose move',rows,x=>{example=false;draft.moves[i]=x.id;draw();},{back:draw,placeholder:'Search legal moves'});
             };
             draft.moves.forEach((id,i)=>{
-                const row=el('div','equipped'),mve=dex().moves[id],change=btn('choice',mve.name+' · '+mve.type,()=>pick(i));
+                const row=el('div','equipped'),mve=B.moveData(state,id,ivs),change=btn('choice',mve.name+' · '+mve.type,()=>pick(i));
                 const remove=btn('link danger','Remove',()=>{draft.moves.splice(i,1);draw();});remove.disabled=draft.moves.length===1;
                 remove.setAttribute('aria-label','Remove '+mve.name);row.append(change,remove);box.append(row);
             });
@@ -100,7 +103,7 @@ function profileEditor(side,slot,options={}) {
 }
 function addParty(back){
     if(p().team.length>=6)return;
-    searchList('Add to party',allSpecies(),o=>{
+    searchList('Add to party',allSpecies('you'),o=>{
         const slot=Planner.nextSlot(p().team,o.id);
         profileEditor('you',slot,{add:true,back:()=>addParty(back),done:back});
     },{back,placeholder:'Search Pokémon or form'});

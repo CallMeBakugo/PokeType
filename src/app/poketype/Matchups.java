@@ -32,15 +32,33 @@ public final class Matchups {
     static final int NEUTRAL = 4;
 
     public static int quarters(Type move, Type first, Type second) {
-        int a = SINGLE[move.ordinal()][first.ordinal()];
+        return quarters(move,first,second,false);
+    }
+
+    static Type[] available(boolean kanto) {
+        return kanto ? KANTO : MODERN;
+    }
+    private static final Type[] MODERN = Type.values();
+    private static final Type[] KANTO = java.util.Arrays.stream(MODERN).filter(t -> t!=Type.FAIRY).toArray(Type[]::new);
+
+    private static int factor(Type move, Type defender, boolean kanto) {
+        if(kanto && defender==Type.STEEL && (move==Type.GHOST || move==Type.DARK)) return 1;
+        return SINGLE[move.ordinal()][defender.ordinal()];
+    }
+
+    static int quarters(Type move, Type first, Type second,boolean kanto) {
+        int a = factor(move,first,kanto);
         if (second == null || second == first) return a * 2;
-        return a * SINGLE[move.ordinal()][second.ordinal()];
+        return a * factor(move,second,kanto);
     }
 
     static List<Type> moves(Type first, Type second, int value) {
+        return moves(first,second,value,false);
+    }
+    static List<Type> moves(Type first, Type second, int value,boolean kanto) {
         List<Type> result = new ArrayList<>();
-        for (Type move : Type.values()) {
-            if (quarters(move, first, second) == value) result.add(move);
+        for (Type move : available(kanto)) {
+            if (quarters(move, first, second,kanto) == value) result.add(move);
         }
         return result;
     }

@@ -40,8 +40,24 @@ const Planner = (() => {
     function newBattle(p) {
         checkpoint(p,true); p.notes={}; p.seen=[]; p.turn={you:{},foe:{}}; p.field={};
     }
-    const games={ch:'Pokémon Champions',sv:'Pokémon Scarlet',violet:'Pokémon Violet',sword:'Pokémon Sword',shield:'Pokémon Shield'};
-    function rules(game) { return game==='violet'?'sv':game==='sword'||game==='shield'?'ss':game; }
+    const games={ch:'Pokémon Champions',sv:'Pokémon Scarlet',violet:'Pokémon Violet',sword:'Pokémon Sword',shield:'Pokémon Shield',diamond:'Pokémon Brilliant Diamond',pearl:'Pokémon Shining Pearl',firered:'Pokémon FireRed',leafgreen:'Pokémon LeafGreen'};
+    const ruleSets={ch:'ch',sv:'sv',violet:'sv',sword:'ss',shield:'ss',diamond:'bdsp',pearl:'bdsp',firered:'frlg',leafgreen:'frlg'};
+    const generationNumbers={ch:0,sv:9,ss:8,bdsp:8,frlg:3};
+    function rules(game) { return ruleSets[game]; }
+    function gen(game) {return generationNumbers[rules(game)];}
+    function typesFor(game){return gen(game)===3?types.filter(t=>t!=='Fairy'):types;}
+    function evCap(game){return game==='ch'?32:gen(game)===3?255:252;}
+    const kantoCatalogs={};
+    function catalog(game) {
+        const data=BattleDex[rules(game)];
+        if(rules(game)!=='frlg') return data;
+        if(!kantoCatalogs[game]){
+            const species=Object.assign({},data.species);
+            delete species[game==='firered'?'deoxysdefense':'deoxysattack'];
+            kantoCatalogs[game]=Object.assign({},data,{species});
+        }
+        return kantoCatalogs[game];
+    }
     function speciesId(slot) {return slot.split('~')[0];}
     function nextSlot(team,id) {
         if(!team.includes(id)) return id;
@@ -55,14 +71,15 @@ const Planner = (() => {
         return types;
     }
     function readTeam(text,game) {
-        const dex=BattleDex[rules(game)], blocks=text.trim().split(/\n\s*\n/), team=[];
+        const dex=catalog(game), blocks=text.trim().split(/\n\s*\n/), team=[];
         if(!text.trim() || blocks.length>6) throw Error('Paste one to six sets, with a blank line between Pokémon.');
         for(const block of blocks) {
             const lines=block.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
             const header=lines.shift().split(/\s+@\s+/), label=header[0].replace(/\s+\([MF]\)$/,'');
             const name=(label.match(/\(([^()]*)\)$/)||[])[1] || label;
-            const id=fold(name), m=dex.species[id];
-            if(!m) throw Error(name+' is unavailable in this game.');
+            const key=fold(name.replace(/♀/g,'F').replace(/♂/g,'M'));
+            const id=key==='deoxys' && rules(game)==='frlg'?(game==='firered'?'deoxysattack':'deoxysdefense'):key, m=dex.species[id];
+            if(!m || m.opponentOnly) throw Error(name+' is unavailable in this game.');
             const fail=msg=>{throw Error(m.name+' · '+msg);};
             const slotId=nextSlot(team.map(slot=>slot.id),id);
             const b={ability:m.abilities[0],profile:'neutral',moves:[]};
@@ -75,11 +92,18 @@ const Planner = (() => {
                 if(m.item && fold(header[1])!==fold(m.item)) fail('this form requires '+m.item);
                 b.item=item || m.item;
             }
+            let hiddenType;
             for(const line of lines) {
                 const [tag,...tail]=line.split(':'); const value=tail.join(':').trim();
                 if(line.startsWith('- ')){
-                    const move=fold(line.slice(2));
+                    const typed=line.slice(2).match(/^Hidden Power\s*\[([^\]]+)\]$/i);
+                    const key=typed?'hiddenpower':fold(line.slice(2));
+                    const move=({vicegrip:'visegrip',faintattack:'feintattack',hijumpkick:'highjumpkick'})[key] || key;
                     if(!m.moves.includes(move) || b.moves.includes(move) || b.moves.length===4) fail('check move '+line.slice(2));
+                    if(typed){
+                        hiddenType=types.find(t=>fold(t)===fold(typed[1]));
+                        if(!hiddenType || !calc.Stats.getHiddenPowerIVs(calc.Generations.get(gen(game)),hiddenType)) fail('unknown Hidden Power type');
+                    }
                     b.moves.push(move);
                 } else if(tag==='Ability') {
                     const ability=m.abilities.find(v=>fold(v)===fold(value));
@@ -90,7 +114,7 @@ const Planner = (() => {
                     if(!natures.includes(b.nature)) fail('unknown nature');
                 } else if(['EVs','SPs','IVs'].includes(tag)){
                     if((tag==='SPs' && game!=='ch') || (game==='ch' && tag!=='SPs')) fail('use '+(game==='ch'?'SPs':'EVs or IVs')+' for this game');
-                    const table={}, cap=tag==='IVs'?31:tag==='SPs'?32:252;
+                    const table={}, cap=tag==='IVs'?31:evCap(game);
                     for(const entry of value.split('/')){
                         const match=entry.trim().match(/^(\d+)\s+(HP|Atk|Def|SpA|SpD|Spe)$/i);
                         if(!match || +match[1]>cap) fail('check '+tag+' spread');
@@ -110,17 +134,23 @@ const Planner = (() => {
                 else fail('unsupported line “'+line+'”');
             }
             if(!b.moves.length) fail('add at least one move');
+            if(hiddenType){
+                const generation=calc.Generations.get(gen(game));
+                if(!b.ivs) b.ivs={...calc.Stats.getHiddenPowerIVs(generation,hiddenType)};
+                const ivs=Object.assign(Object.fromEntries(stats.map(stat=>[stat,31])),b.ivs);
+                if(calc.Stats.getHiddenPower(generation,ivs).type!==hiddenType) fail('IVs do not match Hidden Power '+hiddenType);
+            }
             team.push({id:slotId,build:b});
         }
         return team;
     }
-    function effectiveAccuracy(id,data,a,b,field) {
+    function effectiveAccuracy(id,data,a,b,field,gen=9) {
         if(data.acc===true || a.hasAbility('No Guard') || b.hasAbility('No Guard')) return 100;
         const weather=a.hasAbility('Air Lock','Cloud Nine') || b.hasAbility('Air Lock','Cloud Nine')?'':field.weather;
         const exposed=!b.hasItem('Utility Umbrella') && !a.hasItem('Utility Umbrella');
         if((id==='hurricane'||id==='thunder') && exposed && weather==='Rain') return 100;
-        if(id==='blizzard' && ['Snow','Hail'].includes(weather)) return 100;
-        if(id==='toxic' && a.hasType('Poison')) return 100;
+        if(id==='blizzard' && gen!==3 && ['Snow','Hail'].includes(weather)) return 100;
+        if(id==='toxic' && gen!==3 && a.hasType('Poison')) return 100;
         let acc=(id==='hurricane'||id==='thunder') && exposed && weather==='Sun'?50:data.acc;
         if(a.hasAbility('Compound Eyes')) acc*=1.3;
         if(a.hasAbility('Hustle') && data.cat==='Physical') acc*=.8;
@@ -140,5 +170,5 @@ const Planner = (() => {
         return (b.finish||0)-(a.finish||0) || ((a.finish && b.finish)?(b.priority-a.priority || Number(a.cost)-Number(b.cost)):0)
             || b.score-a.score || b.accuracy-a.accuracy || a.name.localeCompare(b.name);
     }
-    return {games,rules,speciesId,nextSlot,sides,types,stats,natures,setup,note,checkpoint,undo,switchTo,newBattle,items,teraOptions,readTeam,effectiveAccuracy,order,rank,clone};
+    return {games,rules,gen,catalog,typesFor,evCap,speciesId,nextSlot,sides,types,stats,natures,setup,note,checkpoint,undo,switchTo,newBattle,items,teraOptions,readTeam,effectiveAccuracy,order,rank,clone};
 })();

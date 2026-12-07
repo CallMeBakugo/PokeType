@@ -23,12 +23,16 @@ public final class BattleWidget extends AppWidgetProvider {
             R.id.key5, R.id.key6, R.id.key7, R.id.key8, R.id.key9, R.id.key10, R.id.key11,
             R.id.key12, R.id.key13, R.id.key14, R.id.key15, R.id.key16, R.id.key17};
 
+    static void refreshAll(Context c) {
+        for(int id:AppWidgetManager.getInstance(c).getAppWidgetIds(new ComponentName(c,BattleWidget.class))) render(c,id);
+    }
+
     @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         for (int id : ids) render(context, id);
     }
 
     @Override public void onDeleted(Context context, int[] ids) {
-        for (int id : ids) context.deleteSharedPreferences(Target.file(id));
+        for (int id : ids) {context.deleteSharedPreferences(Target.file(id));context.deleteSharedPreferences(Target.file(id)+"_kanto");}
     }
 
     static boolean owns(Context context, int id) {
@@ -97,6 +101,7 @@ public final class BattleWidget extends AppWidgetProvider {
     }
 
     private static void overview(Context c, RemoteViews v, int id, Target t, boolean inline) {
+        v.setTextViewText(R.id.brand,t.kanto?"PokeType · Kanto":"PokeType");
         setSlot(c, v, id, R.id.first, Target.FIRST, t.first, inline);
         setSlot(c, v, id, R.id.second, Target.SECOND, t.second, inline);
         panel(c, v, id, t, true);
@@ -130,7 +135,11 @@ public final class BattleWidget extends AppWidgetProvider {
             action(c, v, R.id.more, id, "keys", 1 - t.keyPage);
         }
         for (int i = 0; i < count; i++) {
-            Type type = Type.values()[(paged ? 9 * t.keyPage : 0) + i];
+            int index=(paged ? 9*t.keyPage : 0)+i;
+            Type[] types=Matchups.available(t.kanto);
+            v.setViewVisibility(KEYS[i],index<types.length?View.VISIBLE:View.INVISIBLE);
+            if(index>=types.length) continue;
+            Type type=types[index];
             boolean allowed = type != (first ? t.second : t.first);
             boolean selected = type == (first ? t.first : t.second);
             v.setTextViewText(KEYS[i], type.label + (selected ? " ✓" : ""));
@@ -149,7 +158,7 @@ public final class BattleWidget extends AppWidgetProvider {
     private static void panel(Context c, RemoteViews v, int id, Target t, boolean good) {
         List<Page> pages = new ArrayList<>();
         for (int factor : good ? Matchups.STRONG : Matchups.WEAK) {
-            List<Type> moves = Matchups.moves(t.first, t.second, factor);
+            List<Type> moves = Matchups.moves(t.first, t.second, factor,t.kanto);
             for (int i = 0; i < moves.size(); i += 2) {
                 String names = moves.get(i).label;
                 if (i + 1 < moves.size()) names += " · " + moves.get(i + 1).label;

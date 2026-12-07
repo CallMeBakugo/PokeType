@@ -110,7 +110,9 @@ public final class DuelWidget extends AppWidgetProvider {
         RemoteViews v=new RemoteViews(c.getPackageName(),alternates==0?R.layout.duel_widget:R.layout.duel_widget_large);
         JSONObject summary=data.getJSONObject("summary");
         String game=data.getJSONObject("state").getString("game");
-        String gameTitle="ch".equals(game)?"Champions":"sv".equals(game)?"Scarlet":"violet".equals(game)?"Violet":"sword".equals(game)?"Sword":"Shield";
+        // Older saved summaries predate the display title.
+        String legacyTitle="ch".equals(game)?"Champions":"sv".equals(game)?"Scarlet":Character.toUpperCase(game.charAt(0))+game.substring(1);
+        String gameTitle=summary.optString("gameTitle",legacyTitle);
         v.setTextViewText(R.id.duel_brand,"PokeType · "+gameTitle);
         if(alternates>0) {
             String pick=summary.optString("partyPick");

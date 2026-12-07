@@ -3,6 +3,8 @@ const Journey=(()=>{
     const B=Battle;
     const paldea=[['Katy','Bug'],['Brassius','Grass'],['Iono','Electric'],['Kofu','Water'],['Larry','Normal'],['Ryme','Ghost'],['Tulip','Psychic'],['Grusha','Ice']];
     function gyms(game) {
+        if(Planner.rules(game)==='frlg')return [['Brock','Rock'],['Misty','Water'],['Lt. Surge','Electric'],['Erika','Grass'],['Koga','Poison'],['Sabrina','Psychic'],['Blaine','Fire'],['Giovanni','Ground']];
+        if(Planner.rules(game)==='bdsp')return [['Roark','Rock'],['Gardenia','Grass'],['Maylene','Fighting'],['Crasher Wake','Water'],['Fantina','Ghost'],['Byron','Steel'],['Candice','Ice'],['Volkner','Electric']];
         if(Planner.rules(game)==='sv') return paldea;
         if(Planner.rules(game)!=='ss') return [];
         return [['Milo','Grass'],['Nessa','Water'],['Kabu','Fire'],game==='sword'?['Bea','Fighting']:['Allister','Ghost'],['Opal','Fairy'],game==='sword'?['Gordie','Rock']:['Melony','Ice'],['Piers','Dark'],['Raihan','Dragon']];
@@ -23,7 +25,7 @@ const Journey=(()=>{
     function goal(s) {
         const saved=trail(s).goal;
         const gym=gyms(s.game).find(([leader])=>leader===saved);
-        return gym?{title:gym[0],type:gym[1],gym:true}:{title:saved || 'Choose a goal',type:Planner.types.includes(saved)?saved:null,gym:false};
+        return gym?{title:gym[0],type:gym[1],gym:true}:{title:saved || 'Choose a goal',type:Planner.typesFor(s.game).includes(saved)?saved:null,gym:false};
     }
     function matchup(s,attack,defenders) {
         const chart=B.generation(s).types.get(attack.toLowerCase()).effectiveness;
@@ -31,7 +33,7 @@ const Journey=(()=>{
     }
     function incomingType(s,type,mon,b) {
         const immunities={Fire:['Flash Fire','Well-Baked Body'],Water:['Dry Skin','Storm Drain','Water Absorb'],Electric:['Lightning Rod','Motor Drive','Volt Absorb'],Ground:['Levitate','Eelevate','Earth Eater'],Grass:['Sap Sipper']};
-        if((immunities[type]||[]).includes(b.ability)) return 0;
+        if((immunities[type]||[]).includes(b.ability) && !(Planner.gen(s.game)===3 && b.ability==='Lightning Rod')) return 0;
         let mult=matchup(s,type,mon.types);
         if(b.ability==='Wonder Guard' && mult<=1) return 0;
         if((b.ability==='Thick Fat' && ['Fire','Ice'].includes(type)) || (b.ability==='Heatproof' && type==='Fire') || (b.ability==='Water Bubble' && type==='Fire')) mult/=2;
@@ -39,7 +41,7 @@ const Journey=(()=>{
         return mult;
     }
     function moveFactor(s,id,b,target) {
-        const m=B.dex(s).moves[id];
+        const m=B.moveData(s,id,b.ivs);
         if(!m || m.cat==='Status' || !m.bp || m.unsupported || m.ohko || ['superfang','naturesmadness','ruination','struggle'].includes(id)) return 0;
         if(id==='freezedry' && target==='Water') return 2;
         if(id==='thousandarrows' && target==='Flying') return 1;
@@ -54,14 +56,16 @@ const Journey=(()=>{
         const mon=member(s,slot),code=(mon.learn || '').split(' ')[mon.moves.indexOf(id)] || '-';
         const level=code.match(/^L([0-9]+)/),methods=[];
         if(level)methods.push(level[1]==='0'?'evolution move':'level '+level[1]);
-        if(code.endsWith('M'))methods.push(Planner.rules(s.game)==='ss'?'TM or TR':'TM');
+        if(code.endsWith('M'))methods.push(Planner.rules(s.game)==='ss'?'TM or TR':Planner.gen(s.game)===3?'TM or HM':'TM');
         if(code==='T')methods.push('move tutor');
+        if(code==='F')methods.push('form change');
+        if(code==='R')methods.push('move reminder');
         if(code==='E')methods.push('egg move');
         return methods.join(' or ') || 'check the species family or special move source';
     }
     function coverage(s,type) {
         const p=B.pair(s),ready=p.team.filter(id=>!trail(s).resting.includes(id)), hits=[],resists=[],weak=[],suggestions=[];
-        const types=Planner.types.filter(t=>matchup(s,t,[type])>1);
+        const types=Planner.typesFor(s.game).filter(t=>matchup(s,t,[type])>1);
         for(const slot of ready) {
             const m=member(s,slot),b=training(s,'you',slot),label=b.nickname || m.name;
             const defense=incomingType(s,type,m,b);
@@ -76,7 +80,7 @@ const Journey=(()=>{
             options.sort((a,b)=>strength(b)-strength(a));
             if(options.length) suggestions.push({slot,label,move:options[0]});
         }
-        return {hits,resists,weak,suggestions,types,resistantTypes:Planner.types.filter(t=>matchup(s,type,[t])<1),count:ready.length};
+        return {hits,resists,weak,suggestions,types,resistantTypes:Planner.typesFor(s.game).filter(t=>matchup(s,type,[t])<1),count:ready.length};
     }
     function attackValue(move,targetHP){
         if(!move.damaging) return 0;

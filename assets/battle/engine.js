@@ -39,15 +39,18 @@ const Battle = (() => {
             sv:{you:'pikachu',foe:'charizard',seen:[],scout:false}}, builds:{}};
     }
     function migrate(s) {
-        if(s.games.violet) return s;
-        s.games.violet=Planner.clone(s.games.sv);
-        for(const [key,value] of Object.entries(s.builds)) {
-            if(key.startsWith('sv/')) s.builds['violet/'+key.slice(3)]=Planner.clone(value);
+        if(!s.games.violet){
+            s.games.violet=Planner.clone(s.games.sv);
+            for(const [key,value] of Object.entries(s.builds)) {
+                if(key.startsWith('sv/')) s.builds['violet/'+key.slice(3)]=Planner.clone(value);
+            }
         }
-        for(const game of ['sword','shield']) s.games[game]={you:'sobble',foe:'vulpix',seen:[],scout:false};
+        for(const [titles,you,foe] of [[['sword','shield'],'sobble','vulpix'],[['diamond','pearl'],'piplup','geodude'],[['firered','leafgreen'],'squirtle','onix']]){
+            for(const game of titles) if(!s.games[game]) s.games[game]={you,foe,seen:[],scout:false};
+        }
         return s;
     }
-    function dex(s) { return BattleDex[Planner.rules(s.game)]; }
+    function dex(s) { return Planner.catalog(s.game); }
     function pair(s) { return Planner.setup(migrate(s).games[s.game]); }
     function species(s,side) { return dex(s).species[Planner.speciesId(pair(s)[side])]; }
     function key(s,side) { return [s.game,side,pair(s)[side]].join('/'); }
@@ -107,11 +110,35 @@ const Battle = (() => {
         else return false;
         return true;
     }
-    function generation(s) { return calc.Generations.get(s.game === 'ch' ? 0 : Planner.rules(s.game)==='ss' ? 8 : 9); }
+    function generation(s) { return calc.Generations.get(Planner.gen(s.game)); }
     function megaForms(s,side) {
         if(s.game!=='ch') return [];
         const name=species(s,side).name+'-Mega';
         return Object.keys(dex(s).species).filter(id=>dex(s).species[id].name===name || dex(s).species[id].name.startsWith(name+'-'));
+    }
+    // The calculator clones combatants before a roll. Apply story bonuses only to
+    // that copy so the profile still shows the stats on the Pokémon's summary.
+    class KantoPartyPokemon extends calc.Pokemon {
+        clone(){
+            const copy=super.clone();
+            const boost=(stat,multiplier=1)=>{
+                copy.rawStats[stat]=Math.floor(copy.rawStats[stat]*multiplier*110/100)/multiplier;
+            };
+            if(this.badges.includes('Brock')) boost('atk',this.hasAbility('Huge Power','Pure Power')?2:1);
+            if(this.badges.includes('Koga')) boost('def');
+            if(this.badges.includes('Blaine')){boost('spa');boost('spd');}
+            return copy;
+        }
+    }
+    function kantoSpeed(mon,weather){
+        let speed=mon.rawStats.spe;
+        if((mon.hasAbility('Swift Swim') && weather==='Rain') || (mon.hasAbility('Chlorophyll') && weather==='Sun')) speed*=2;
+        const stage=mon.boosts.spe;
+        speed=Math.floor(speed*(2+Math.max(0,stage))/(2+Math.max(0,-stage)));
+        if(mon.badges && mon.badges.includes('Lt. Surge')) speed=Math.floor(speed*110/100);
+        if(mon.hasItem('Macho Brace')) speed=Math.floor(speed/2);
+        if(mon.hasStatus('par')) speed=Math.floor(speed/4);
+        return speed;
     }
     function pokemon(s,side) {
         const baseMon=species(s,side), b = build(s,side), profile = profiles[b.profile] || profiles.neutral;
@@ -130,14 +157,17 @@ const Battle = (() => {
             name=m.name==='Ogerpon'?'Ogerpon-Teal-Tera':m.name+'-Tera';
             ability=generation(s).species.get(calc.toID(name)).abilities[0];
         }
-        const mon=new calc.Pokemon(generation(s),name,{level:s.game==='ch'?50:b.level || 50,ability,gender:b.gender,nature:b.nature || profile[1],evs:b.evs || evs,ivs:b.ivs,
+        const badges=Planner.gen(s.game)===3 && side==='you' && !p.field.linkBattle && p.journey && p.journey.badges;
+        const Pokemon=badges && badges.length?KantoPartyPokemon:calc.Pokemon;
+        const mon=new Pokemon(generation(s),name,{level:s.game==='ch'?50:b.level || 50,ability,gender:b.gender,nature:b.nature || profile[1],evs:b.evs || evs,ivs:b.ivs,
             item,teraType,status:t.status,boosts:t.boosts,moves:b.moves.map(id=>dex(s).moves[id].name),
             overrides:{baseStats:m.stats,types:m.types,weightkg:m.weight,abilities:{0:ability}}});
+        if(badges) mon.badges=badges;
         if(t.hp>0) mon.originalCurHP=Math.max(1,Math.min(mon.maxHP(),t.unit==='%'?Math.round(mon.maxHP()*t.hp/100):t.hp));
         return mon;
     }
     function fieldFor(s,a,b) {
-        const weather = {Drought:'Sun',Drizzle:'Rain','Sand Stream':'Sand','Snow Warning':Planner.rules(s.game)==='ss'?'Hail':'Snow','Orichalcum Pulse':'Sun'};
+        const weather = {Drought:'Sun',Drizzle:'Rain','Sand Stream':'Sand','Snow Warning':[3,8].includes(Planner.gen(s.game))?'Hail':'Snow','Orichalcum Pulse':'Sun'};
         const terrain = {'Electric Surge':'Electric','Hadron Engine':'Electric','Grassy Surge':'Grassy','Misty Surge':'Misty','Psychic Surge':'Psychic'};
         const f=pair(s).field;
         const field = new calc.Field({gameType:f.doubles?'Doubles':'Singles',attackerSide:f.you,defenderSide:f.foe});
@@ -163,10 +193,18 @@ const Battle = (() => {
         }
         return field;
     }
+    function moveData(s,id,ivs){
+        const data=dex(s).moves[id];
+        if(id!=='hiddenpower' || !['frlg','bdsp'].includes(Planner.rules(s.game))) return data;
+        const gen=generation(s),spread=Object.assign({hp:31,atk:31,def:31,spa:31,spd:31,spe:31},ivs);
+        const hidden=calc.Stats.getHiddenPower(gen,spread);
+        const physical=gen.num===3 && ['Fighting','Flying','Poison','Ground','Rock','Bug','Ghost','Steel'].includes(hidden.type);
+        return Object.assign({},data,{type:hidden.type,bp:hidden.power,cat:physical?'Physical':'Special'});
+    }
     function evaluate(s,id,a,b,field) {
-        const data=dex(s).moves[id], gen=generation(s);
+        const data=moveData(s,id,a.ivs),gen=generation(s);
         const row={id,name:data.name,type:data.type,cat:data.cat,range:'',note:'',accuracy:data.acc===true?100:data.acc,score:-1,damaging:false};
-        row.accuracy=Planner.effectiveAccuracy(id,data,a,b,field);
+        row.accuracy=Planner.effectiveAccuracy(id,data,a,b,field,gen.num);
         row.priority=data.priority || 0;
         if(a.hasAbility('Gale Wings') && a.curHP()===a.maxHP() && data.type==='Flying') row.priority++;
         if(a.hasAbility('Triage') && ['drainingkiss','drainpunch','gigadrain','hornleech','leechlife','paraboliccharge','oblivionwing','absorb','megadrain','bitterblade','matchagotcha'].includes(id)) row.priority+=3;
@@ -236,7 +274,7 @@ const Battle = (() => {
         }
         const full=b.curHP()===b.maxHP();
         const ignores=a.hasAbility('Mold Breaker','Teravolt','Turboblaze') || ['moongeistbeam','sunsteelstrike','photongeyser'].includes(id);
-        if(full && high>=target && !data.hits && a.ability!=='Parental Bond' && (b.hasItem('Focus Sash') || (b.hasAbility('Sturdy') && !ignores))){
+        if(full && high>=target && !data.hits && a.ability!=='Parental Bond' && (b.hasItem('Focus Sash') || (gen.num!==3 && b.hasAbility('Sturdy') && !ignores))){
             ko=0; row.survives=true; notes.push(b.hasItem('Focus Sash')?'Focus Sash survives':'Sturdy survives');
         }
         const successive=['populationbomb','tripleaxel','triplekick'].includes(id) && !a.hasAbility('Skill Link');
@@ -273,14 +311,15 @@ const Battle = (() => {
     function battle(s) {
         const people={you:pokemon(s,'you'),foe:pokemon(s,'foe')};
         const field=fieldFor(s,people.you,people.foe), p=pair(s);
-        const sides={};
+        const sides={gameTitle:games[s.game].replace('Pokémon ','')};
         for(const side of ['you','foe']) {
             const foe=side==='foe', mon=species(s,side), a=people[side], b=people[foe?'you':'foe'];
             const direction=foe?field.clone().swap():field;
             let moves=build(s,side).moves;
             if(foe) moves=p.scout ? mon.moves : [...new Set([...moves,...p.seen])];
             const rows=moves.map(id=>evaluate(s,id,a,b,direction)).sort(Planner.rank);
-            const speed=calc.calculate(generation(s),a,b,new calc.Move(generation(s),'Protect'),direction).attacker.stats.spe;
+            const activeWeather=a.hasAbility('Air Lock','Cloud Nine') || b.hasAbility('Air Lock','Cloud Nine')?'':direction.weather;
+            const speed=Planner.gen(s.game)===3?kantoSpeed(a,activeWeather):calc.calculate(generation(s),a,b,new calc.Move(generation(s),'Protect'),direction).attacker.stats.spe;
             const active=dex(s).species[calc.toID(a.name)] || mon;
             sides[side]={name:active.name,icon:active.icon,types:a.teraType?[a.teraType]:active.types,level:a.level,rows,hp:a.curHP(),max:a.maxHP(),speed};
         }
@@ -321,5 +360,5 @@ const Battle = (() => {
         const rows=summary[side].rows,p=pair(s);
         return side==='foe' && p.seen.length===4 ? rows.filter(r=>p.seen.includes(r.id)) : rows;
     }
-    return {games,migrate,generation,profiles,fresh,dex,pair,species,key,starter,build,saveBuild,setSpecies,mark,battle,visible,threat,switches,pokemon,hazardLoss,megaForms,focusPartner,sendIn};
+    return {games,migrate,generation,moveData,profiles,fresh,dex,pair,species,key,starter,build,saveBuild,setSpecies,mark,battle,visible,threat,switches,pokemon,hazardLoss,megaForms,focusPartner,sendIn};
 })();

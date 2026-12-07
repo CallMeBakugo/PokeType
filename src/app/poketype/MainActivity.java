@@ -56,6 +56,13 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        if(target!=null && target.kanto!=DuelStore.prefs(this).getBoolean("kantoChart",false)){
+            target=new Target(this,widget);draw();
+        }
+    }
+
     @Override protected void onSaveInstanceState(Bundle b) {
         super.onSaveInstanceState(b);
         b.putBoolean("neutral", neutral);
@@ -122,12 +129,12 @@ public class MainActivity extends Activity {
             button(battle,PANEL,10,() -> startActivity(new Intent(this,DuelActivity.class))); stretch(modes,battle);
         }
         gap(body,20);
-        body.addView(text("Target Pokémon",29,TEXT,"sans-serif-medium"));
+        body.addView(text(target.kanto?"Kanto target Pokémon":"Target Pokémon",29,TEXT,"sans-serif-medium"));
         gap(body,12);
         LinearLayout slots = row(); body.addView(slots); slot(slots,Target.FIRST,target.first); gap(slots,8); slot(slots,Target.SECOND,target.second);
         gap(body,20);
         result(true); gap(body,10); result(false); gap(body,10);
-        List<Type> ordinary = Matchups.moves(target.first,target.second,Matchups.NEUTRAL);
+        List<Type> ordinary = Matchups.moves(target.first,target.second,Matchups.NEUTRAL,target.kanto);
         LinearLayout other = col(); other.setBackground(bg(PANEL,17)); body.addView(other);
         TextView toggle = text("Neutral moves  ·  " + ordinary.size() + (neutral ? "    ▴" : "    ▾"),15,TEXT,"sans-serif-medium");
         pad(toggle,16,14); toggle.setMinHeight(dp(48)); toggle.setGravity(Gravity.CENTER_VERTICAL);
@@ -162,7 +169,7 @@ public class MainActivity extends Activity {
         box.addView(caption(good ? "BEST MOVES" : "MOVES TO AVOID",fg));
         int count = 0;
         for (int factor : good ? Matchups.STRONG : Matchups.WEAK) {
-            List<Type> moves = Matchups.moves(target.first,target.second,factor);
+            List<Type> moves = Matchups.moves(target.first,target.second,factor,target.kanto);
             if (moves.isEmpty()) continue;
             gap(box,10);
             if (count++ > 0) {
@@ -185,8 +192,9 @@ public class MainActivity extends Activity {
         openSlot = which;
         LinearLayout list = col(); pad(list,12,8);
         LinearLayout line = null;
-        for (Type type : Type.values()) {
-            if (type.ordinal() % 3 == 0) { line = row(); list.addView(line); }
+        int column=0;
+        for (Type type : Matchups.available(target.kanto)) {
+            if (column++ % 3 == 0) { line = row(); list.addView(line); }
             TextView item = text(type.label,14,type.color,"sans-serif-medium");
             item.setGravity(Gravity.CENTER); item.setMinHeight(dp(46)); icon(item,type,type.color,14); pad(item,4,3);
             boolean selected = type == (which == Target.FIRST ? target.first : target.second);
@@ -220,6 +228,12 @@ public class MainActivity extends Activity {
                 .setPositiveButton("Done",null).show();
     }
     private void rules() {
+        if(target.kanto){
+            new AlertDialog.Builder(this).setTitle("FireRed / LeafGreen rules")
+                .setMessage("This 17-type chart uses Generation III matchups. Steel resists Ghost and Dark. Both defensive types count.")
+                .setPositiveButton("Done",null).show();
+            return;
+        }
         new AlertDialog.Builder(this).setTitle("Battle rules")
                 .setMessage("PokeType uses the standard modern 18-type chart. Multipliers describe type effectiveness for ordinary damaging moves. Both target types count.\n\nFor a Tera Pokémon, select its current defensive type. Stellar Tera keeps the original defenses. Stellar attacks, abilities, items, special moves and game-specific rules such as Legends: Arceus are outside this lookup.")
                 .setNeutralButton("Official chart ↗",(d,w) -> {

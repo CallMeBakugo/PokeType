@@ -58,11 +58,11 @@ function manageMember(slot){
 }
 function chooseGoal(){
     const rows=Journey.gyms(state.game).map(([id,type])=>({id,name:id+' · '+type,detail:Journey.trail(state).badges.includes(id)?'Badge earned':'Gym Leader'}));
-    rows.push(...Planner.types.map(type=>({id:type,name:type,detail:'Type practice'})));
+    rows.push(...Planner.typesFor(state.game).map(type=>({id:type,name:type,detail:'Type practice'})));
     searchList('Choose your next challenge',rows,o=>{Journey.trail(state).goal=o.id;saveClose();},{placeholder:'Search a Gym Leader or type'});
 }
 function checkup(){
-    sheet('Party checkup');const box=$('sheet-body'),reports=Planner.types.map(type=>({type,report:Journey.coverage(state,type)}));
+    sheet('Party checkup');const box=$('sheet-body'),reports=Planner.typesFor(state.game).map(type=>({type,report:Journey.coverage(state,type)}));
     if(!reports[0].report.count){box.append(el('p','blurb','Add an available Pokémon to check your party.'));return;}
     function section(label,rows,empty){
         title(box,label);
@@ -71,12 +71,12 @@ function checkup(){
         for(const item of rows) chips.append(btn('smallpill',item.type,()=>prepSheet(item.type)));
         box.append(chips);
     }
-    section('No super-effective attack equipped',reports.filter(x=>!x.report.hits.length),'Your equipped moves cover all 18 single-type targets.');
+    section('No super-effective attack equipped',reports.filter(x=>!x.report.hits.length),'Your equipped moves cover every single-type target in this game.');
     section('Shared weakness with no resistant teammate',reports.filter(x=>x.report.weak.length>=2 && !x.report.resists.length),'Every shared weakness has a resistant teammate, or affects fewer than two available party members.');
     section('Only one attacking answer',reports.filter(x=>x.report.hits.length===1),'No target depends on a single attacking teammate.');
 }
 function prepSheet(override){
-    const practice=Planner.types.includes(override),g=practice?{type:override,title:override}:Journey.goal(state);if(!g.type){chooseGoal();return;}
+    const practice=Planner.typesFor(state.game).includes(override),g=practice?{type:override,title:override}:Journey.goal(state);if(!g.type){chooseGoal();return;}
     sheet(g.title+' preparation',practice?checkup:null);const box=$('sheet-body'),report=Journey.coverage(state,g.type),j=Journey.trail(state);
     box.append(el('p','blurb','Against pure '+g.type+' typing. Check a specific opponent for dual types, abilities and damage rolls.'));
     const hitText=report.hits.length?report.hits.map(h=>h.label+' · '+h.moves.map(id=>dex().moves[id].name).join(', ')).join('\n'):'No available member has a super-effective damaging move equipped.';
@@ -87,10 +87,12 @@ function prepSheet(override){
     if(!report.hits.length && report.count){
         title(box,'One change to consider');
         if(report.suggestions.length){
-            const tip=report.suggestions[0],move=dex().moves[tip.move];
+            const tip=report.suggestions[0],move=B.moveData(state,tip.move,Journey.training(state,'you',tip.slot).ivs);
             box.append(el('p','report-lines',tip.label+' can learn '+move.name+', a '+move.type+' attack. Move source · '+Journey.learnMethod(state,tip.slot,tip.move)+'.'),btn('link','Edit '+tip.label,()=>profileEditor('you',tip.slot,{back:()=>prepSheet(override),done:()=>prepSheet(override)})));
         } else box.append(el('p','blurb','Look for a party member with a '+report.types.join(', ')+' damaging move.'));
     }
+    const bonus={Brock:'Attack','Lt. Surge':'Speed',Koga:'Defense',Blaine:'Sp. Atk and Sp. Def'}[g.title];
+    if(Planner.gen(state.game)===3 && bonus)box.append(el('p','blurb','Earning this badge raises your party’s '+bonus+' by 10% in story battles.'));
     if(g.gym)box.append(btn('save',j.badges.includes(g.title)?'Undo badge':'Mark badge earned',()=>{
         j.badges=j.badges.includes(g.title)?j.badges.filter(x=>x!==g.title):[...j.badges,g.title];saveClose();
     }));
