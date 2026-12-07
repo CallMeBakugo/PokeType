@@ -3,7 +3,7 @@ const fs=require('fs'), path=require('path'), vm=require('vm'), assert=require('
 const root=path.resolve(__dirname,'../assets/battle'), ctx={};
 ctx.window=ctx;
 vm.createContext(ctx);
-for (const file of ['vendor/calc-data.js','vendor/calc.js','catalog.js','planner.js','engine.js']) vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
+for (const file of ['vendor/calc-data.js','vendor/calc.js','catalog.js','planner.js','engine.js','journey.js']) vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
 const B=vm.runInContext('Battle',ctx),s=B.fresh();
 const initial=B.battle(s);
 assert.equal(initial.you.rows[0].name,'Brave Bird');assert.equal(initial.you.rows[0].range,'45.1–53.6%');
@@ -92,7 +92,7 @@ assert.equal(pair.length,2);assert.equal(pair[0].build.gender,'F');assert.equal(
 assert.throws(()=>P.readTeam(teamText.replace('Flamethrower','Made Up Move'),'sv'),/check move/);
 assert.throws(()=>P.readTeam(teamText.replace('4 HP','252 HP'),'sv'),/too many/);
 assert.throws(()=>P.readTeam(teamText.replace('Light Ball','Made Up Item'),'sv'),/unknown held item/);
-assert.throws(()=>P.readTeam(teamText+'\n\n'+teamText,'sv'),/one set per form/);
+assert.equal(P.readTeam(teamText+'\n\n'+teamText,'sv')[2].id,'pikachu~2');
 const chImport=P.readTeam('Pidgeot\nSPs: 32 Atk / 32 Spe / 2 HP\n- Brave Bird','ch');assert.equal(chImport[0].build.evs.hp,2);
 B.sendIn(sv,'charizard');assert.equal(sp.you,'charizard');assert.equal(B.pokemon(sv,'you').curHP(),77);
 B.setSpecies(sv,'you','ogerponwellspring');sp.turn.you.tera='Water';assert.equal(B.pokemon(sv,'you').ability,'Embody Aspect (Wellspring)');
@@ -101,6 +101,37 @@ B.saveBuild(spread,'you',{...B.build(spread,'you'),moves:['heatwave']});
 const single=row(spread,'you','heatwave').high; f.doubles=true;
 const dbl=row(spread,'you','heatwave').high;assert.ok(dbl<single);
 f.foePartner='maushold';f.foeAbility='Friend Guard';assert.ok(row(spread,'you','heatwave').high<dbl);
+
+const J=vm.runInContext('Journey',ctx);
+const oldSave={game:'sv',games:{ch:{you:'pidgeot',foe:'charizard',seen:[],scout:false},sv:{you:'pikachu',foe:'charizard',team:['pikachu'],seen:['flamethrower'],scout:false}},builds:{'sv/you/pikachu':{ability:'Static',moves:['thunderbolt'],profile:'special'}}};
+B.migrate(oldSave);oldSave.game='violet';assert.equal(B.pair(oldSave).team[0],'pikachu');
+assert.equal(B.build(oldSave,'you').profile,'special');B.build(oldSave,'you').profile='neutral';
+oldSave.game='sv';assert.equal(B.build(oldSave,'you').profile,'special');assert.equal(B.pair(oldSave).seen[0],'flamethrower');
+const trip=B.fresh();trip.game='sword';const gp=B.pair(trip),trail=J.trail(trip);
+gp.team=['sobble','grookey'];gp.you='grookey';gp.foe='vulpix';gp.foeChosen=true;
+trip.builds['sword/foe/vulpix']={level:23,ability:'Flash Fire',moves:['ember'],profile:'neutral'};
+trip.builds['sword/you/grookey']={level:22,ability:'Overgrow',moves:['branchpoke'],profile:'neutral'};
+trip.builds['sword/you/sobble']={level:24,ability:'Torrent',moves:['waterpulse'],profile:'neutral',nature:'Modest',evs:{spa:100},ivs:{spe:0}};
+const before=JSON.stringify(trip),coach=J.advise(trip);
+assert.equal(coach[0].slot,'sobble');assert.equal(coach[0].move.id,'waterpulse');assert.equal(coach[0].level,24);
+assert.equal(JSON.stringify(trip),before);
+trail.mode='switch';const switchCoach=J.advise(trip).find(x=>x.slot==='sobble');assert.ok(switchCoach.entryHit>0);
+let report=J.coverage(trip,'Fire');assert.equal(report.hits[0].slot,'sobble');assert.equal(report.resists[0].slot,'sobble');assert.deepEqual(Array.from(report.weak),['Grookey']);
+trail.resting=['sobble'];assert.equal(J.advise(trip)[0].slot,'grookey');assert.equal(J.coverage(trip,'Fire').hits.length,0);
+trail.resting=[];gp.team=['sandshrew'];trip.builds['sword/you/sandshrew']={level:27,moves:['dig'],ability:'Sand Veil',profile:'neutral'};
+report=J.coverage(trip,'Fire');assert.equal(report.hits.length,1);assert.equal(report.resists.length,0);
+trip.builds['sword/you/sandshrew'].moves=['scratch'];report=J.coverage(trip,'Fire');assert.equal(report.hits.length,0);assert.ok(report.suggestions.length);assert.match(J.learnMethod(trip,'sandshrew','rockslide'),/TM or TR/);
+assert.ok(J.gyms('sword').some(x=>x[0]==='Bea'));assert.ok(J.gyms('shield').some(x=>x[0]==='Allister'));assert.equal(J.gyms('ch').length,0);
+trail.goal='Kabu';trail.badges.push('Kabu');assert.equal(J.goal(trip).type,'Fire');
+trip.game='shield';assert.equal(J.trail(trip).badges.length,0);assert.equal(B.pair(trip).team.length,0);
+trip.game='sword';gp.team=['sobble','sobble~2'];trip.builds['sword/you/sobble~2']={...trip.builds['sword/you/sobble'],level:7,nickname:'Bubbles'};
+B.sendIn(trip,'sobble~2');assert.equal(B.pokemon(trip,'you').level,7);assert.equal(B.species(trip,'you').name,'Sobble');assert.equal(J.name(trip,'sobble~2'),'Bubbles');
+const junior=B.battle(trip).you.rows[0].high;B.sendIn(trip,'sobble');assert.ok(B.battle(trip).you.rows[0].high>junior);
+const stats=B.pokemon(trip,'you').rawStats;B.saveBuild(trip,'you',{...B.build(trip,'you'),nature:'Adamant',evs:{spa:0},ivs:{spe:31}});
+const updated=B.pokemon(trip,'you').rawStats;assert.ok(updated.spa<stats.spa && updated.spe>stats.spe);
+assert.equal(P.readTeam(teamText,'violet')[0].build.level,100);
+assert.equal(P.readTeam('Pidgeot\nLevel: 12\n- Brave Bird','ch')[0].build.level,50);
+assert.ok(!B.dex(trip).species.pidgeot);assert.equal(B.dex(trip).moves.grassyglide.bp,70);
 
 let total=0, slots=0;
 for(const game of Object.keys(B.games)) {

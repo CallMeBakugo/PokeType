@@ -50,7 +50,7 @@ public final class DuelActivity extends Activity {
             }
         });
         web.addJavascriptInterface(new Local(), "PokeType");
-        setContentView(frame); web.loadUrl(START);
+        setContentView(frame); web.loadUrl(START+(getIntent().getBooleanExtra("companion",false)?"#companion":""));
     }
     public final class Local {
         @JavascriptInterface public String load() { return DuelStore.read(DuelActivity.this); }
@@ -71,6 +71,10 @@ public final class DuelActivity extends Activity {
             new AlertDialog.Builder(DuelActivity.this).setMessage("Open the home screen widget picker and select PokeType Battle.")
                     .setPositiveButton("Done",null).show();
         });}
+    }
+    @Override protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent); setIntent(intent);
+        web.evaluateJavascript("window.showBattleMode && window.showBattleMode("+intent.getBooleanExtra("companion",false)+")",null);
     }
     @Override protected void onResume(){super.onResume();if(web!=null)web.evaluateJavascript("window.refreshBattle && window.refreshBattle()",null);}
     @Override public void onBackPressed(){web.evaluateJavascript("window.closeBattleSheet && window.closeBattleSheet()",r->{if(!"true".equals(r))finish();});}

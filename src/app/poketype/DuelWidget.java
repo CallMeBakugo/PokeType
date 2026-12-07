@@ -61,6 +61,7 @@ public final class DuelWidget extends AppWidgetProvider {
                 if(DuelStore.seen(known,expected)) {
                     for(int i=0;i<known.length();i++) if(expected.equals(known.getString(i))) {known.remove(i);break;}
                 } else if(known.length()<4) known.put(expected);
+                data.getJSONObject("summary").remove("partyPick");
                 DuelStore.write(c,data,true);
             } else {
                 DuelStore.prefs(c).edit().putInt(side+id,(page+1)%rows.length()).apply();
@@ -108,8 +109,17 @@ public final class DuelWidget extends AppWidgetProvider {
     private static RemoteViews layout(Context c,int id,JSONObject data,int alternates) throws JSONException {
         RemoteViews v=new RemoteViews(c.getPackageName(),alternates==0?R.layout.duel_widget:R.layout.duel_widget_large);
         JSONObject summary=data.getJSONObject("summary");
-        boolean champions="ch".equals(data.getJSONObject("state").getString("game"));
-        v.setTextViewText(R.id.duel_brand,champions?"PokeType · Champions":"PokeType · S/V");
+        String game=data.getJSONObject("state").getString("game");
+        String gameTitle="ch".equals(game)?"Champions":"sv".equals(game)?"Scarlet":"violet".equals(game)?"Violet":"sword".equals(game)?"Sword":"Shield";
+        v.setTextViewText(R.id.duel_brand,"PokeType · "+gameTitle);
+        if(alternates>0) {
+            String pick=summary.optString("partyPick");
+            v.setTextViewText(R.id.duel_party,"Rotom · "+pick);
+            v.setViewVisibility(R.id.duel_party,pick.isEmpty()?android.view.View.GONE:android.view.View.VISIBLE);
+            Intent intent=new Intent(c,DuelActivity.class).setData(Uri.parse("poketype://party/"+id)).putExtra("companion",true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            v.setOnClickPendingIntent(R.id.duel_party,PendingIntent.getActivity(c,id,intent,PendingIntent.FLAG_IMMUTABLE));
+        }
         if(alternates==0) {
             String match=summary.getJSONObject("you").getString("name")+"  vs  "+summary.getJSONObject("foe").getString("name");
             v.setTextViewText(R.id.duel_match,match);

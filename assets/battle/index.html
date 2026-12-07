@@ -4,14 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'">
-<title>PokeType Battle</title>
+<title>PokeType</title>
 <link rel="stylesheet" href="battle.css">
 </head>
 <body>
 <main id="desk">
 <header><div class="wordmark"><span class="mark" aria-hidden="true"></span>PokeType</div><button id="pin" class="pin">+ Add widget</button></header>
-<nav aria-label="Mode"><button id="types">Types</button><button class="selected" aria-current="page" disabled>Battle</button></nav>
-<div class="gamebar"><label><span class="sr">Game</span><select id="game"><option value="ch">Pokémon Champions</option><option value="sv">Scarlet / Violet</option></select></label><button id="rules">Lv. 50 ⓘ</button></div>
+<nav aria-label="Mode"><button id="pocket-tab">Companion</button><button id="battle-tab">Battle</button><button id="types">Types</button></nav>
+<div class="gamebar"><label><span class="sr">Game</span><select id="game"></select></label><button id="rules">Lv. 50 ⓘ</button></div>
+<section id="pocket" hidden></section>
+<div id="battle-desk">
 <section class="match" id="match" aria-label="Battlers"></section>
 <section class="hp-pair" id="hp-pair" aria-label="Current HP"></section>
 <section id="highlights" aria-label="Matchup highlights"></section>
@@ -22,7 +24,8 @@
 <div class="tabs"><button id="mine">Yours</button><button id="theirs">Opponent</button></div>
 <div id="scout-tools"></div><div id="ranked"></div><button id="more" class="wide" hidden>Show more moves</button>
 </section>
+</div>
 </main>
-<div class="overlay" id="overlay" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="sheet-head"><h2 id="sheet-title"></h2><button id="close" aria-label="Close">×</button></div><div id="sheet-body"></div></section></div>
-<script src="vendor/calc-data.js"></script><script src="vendor/calc.js"></script><script src="catalog.js"></script><script src="planner.js"></script><script src="engine.js"></script><script src="desk.js"></script><script src="controls.js"></script>
+<div class="overlay" id="overlay" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="sheet-head"><button id="sheet-back" aria-label="Back" hidden>‹</button><h2 id="sheet-title"></h2><button id="close" aria-label="Close">×</button></div><div id="sheet-body"></div></section></div>
+<script src="vendor/calc-data.js"></script><script src="vendor/calc.js"></script><script src="catalog.js"></script><script src="planner.js"></script><script src="engine.js"></script><script src="journey.js"></script><script src="desk.js"></script><script src="profile.js"></script><script src="pocket.js"></script><script src="controls.js"></script>
 </body></html>

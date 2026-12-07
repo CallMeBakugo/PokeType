@@ -29,7 +29,7 @@ function renderTurn(){
     }
     const result=Planner.order(p(),summary,selection('you'),selection('foe'));
     $('initiative').textContent=(result==='tie'?'Speed tie':result?summary[result].name+' moves first':'Choose moves')+'  ·  Turn order  ›';
-    $('rules').textContent='Lv. 50 '+(p().field.doubles?'doubles':'singles')+' ⓘ';
+    $('rules').textContent=(state.game==='ch'?'Lv. 50 · ':'')+(p().field.doubles?'doubles':'singles')+' ⓘ';
     $('team').textContent=p().team.length?'Team · '+p().team.length+'/6':'Team';
 }
 function editTurn(side){
@@ -44,7 +44,7 @@ function editTurn(side){
     box.append(field('HP entry',[['HP','Exact HP'],['%','Estimated percent']],mode,value=>{mode=value;initialize();}),label);
     if(side==='foe' && mode==='HP' && !t.hp) input.value=v.max;
     box.append(field('Status',[['','Healthy'],['brn','Burn'],['par','Paralysis'],['psn','Poison'],['tox','Toxic poison'],['slp','Sleep'],['frz','Freeze']],t.status || '',x=>t.status=x));
-    if(state.game==='sv' && Planner.teraOptions(p()[side]).length){
+    if(Planner.rules(state.game)==='sv' && Planner.teraOptions(p()[side]).length){
         const list=Planner.teraOptions(p()[side]),pref=B.build(state,side).tera;
         box.append(field('Active Terastallization',[['','Off'],...list.map(x=>[x,x+(x===pref?' · build':'')])],t.tera || '',x=>t.tera=x));
     }
@@ -81,15 +81,13 @@ function teamSheet(){
     sheet('Your team');const box=$('sheet-body'),team=p().team;
     box.append(el('p','blurb',B.games[state.game]+' · '+team.length+' of 6 slots'));
     for(const id of team){
-        const m=dex().species[id], row=el('div','roster'), label=el('div','grow');
-        label.append(el('strong','',m.name),el('small','',id===p().you?'Active':m.types.join(' / ')));
+        const m=Journey.member(state,id), row=el('div','roster'), label=el('div','grow');
+        label.append(el('strong','',Journey.name(state,id)),el('small','',id===p().you?'Active':m.types.join(' / ')));
         const use=btn('link','Use',()=>{B.sendIn(state,id);saveClose();});use.disabled=id===p().you;
-        const remove=btn('link danger','Remove',()=>{p().team=p().team.filter(x=>x!==id);rerank();teamSheet();});
-        remove.setAttribute('aria-label','Remove '+m.name);row.append(face(m,1),label,use,remove);box.append(row);
+        const remove=btn('link danger','Remove',()=>{p().team=p().team.filter(x=>x!==id);Journey.trail(state).resting=Journey.trail(state).resting.filter(x=>x!==id);rerank();teamSheet();});
+        remove.setAttribute('aria-label','Remove '+m.name);row.append(face(m,1),label,btn('link','Edit',()=>profileEditor('you',id,{back:teamSheet,done:teamSheet})),use,remove);box.append(row);
     }
-    if(team.length<6) box.append(btn('wide','Add a Pokémon',()=>{
-        searchList('Add to team',allSpecies().filter(m=>!team.includes(m.id)),m=>{team.push(m.id);rerank();teamSheet();},{back:teamSheet,placeholder:'Search Pokémon or form'});
-    }));
+    if(team.length<6) box.append(btn('wide','Add a Pokémon',()=>addParty(teamSheet)));
     box.append(btn('wide','Paste Showdown team',importSheet));
     if(team.some(id=>id!==p().you && !(p().field.doubles && id===p().field.youPartner))){
         title(box,'Switch-in comparison');
@@ -105,19 +103,19 @@ function teamSheet(){
     }
 }
 function importSheet(){
-    sheet('Paste Showdown team',teamSheet);const box=$('sheet-body'),area=el('textarea','paste'),err=el('p','error');
+    sheet('Paste Showdown team',pocketMode?null:teamSheet);const box=$('sheet-body'),area=el('textarea','paste'),err=el('p','error');
     area.setAttribute('aria-label','Showdown team text');area.placeholder='Charizard\nAbility: Blaze\n- Flamethrower\n- Dragon Claw';
     err.setAttribute('role','alert');
-    box.append(el('p','blurb','Paste up to six sets for '+B.games[state.game]+'. Review the team before replacing your roster. Battles use level 50.'),area,err,btn('save','Review team',()=>{
+    box.append(el('p','blurb','Paste up to six sets for '+B.games[state.game]+'. Review the team before replacing your roster.'),area,err,btn('save','Review team',()=>{
         let parsed;try{parsed=Planner.readTeam(area.value,state.game);}catch(e){err.textContent=e.message;return;}
         sheet('Review team',importSheet);const body=$('sheet-body');
         for(const slot of parsed){
-            const m=dex().species[slot.id];body.append(el('h3','section-name',m.name),el('p','blurb',[slot.build.ability,slot.build.item,trainingLabel(slot.build)].filter(Boolean).join(' · ')),el('p','subtle',slot.build.moves.map(id=>dex().moves[id].name).join(' / ')));
+            const m=dex().species[Planner.speciesId(slot.id)];body.append(el('h3','section-name',m.name+' · Lv. '+(slot.build.level || 50)),el('p','blurb',[slot.build.ability,slot.build.item,trainingLabel(slot.build)].filter(Boolean).join(' · ')),el('p','subtle',slot.build.moves.map(id=>dex().moves[id].name).join(' / ')));
         }
         body.append(btn('save','Use this team',()=>{
             p().team=parsed.map(x=>x.id);
             for(const slot of parsed) state.builds[[state.game,'you',slot.id].join('/')]=slot.build;
-            B.setSpecies(state,'you',parsed[0].id);p().turn.you={};rerank();teamSheet();
+            B.setSpecies(state,'you',parsed[0].id);p().turn.you={};Journey.trail(state).resting=[];closeSheet(true);rerank();if(!pocketMode)teamSheet();
         }));
     }));
 }
@@ -149,13 +147,13 @@ function fieldSheet(){
     sheet('Battlefield');const box=$('sheet-body'),f=p().field;
     const update=()=>{const top=box.scrollTop;rerank();fieldSheet();box.scrollTop=top;};
     box.append(field('Format',[['singles','Singles'],['doubles','Doubles']],f.doubles?'doubles':'singles',v=>{f.doubles=v==='doubles';update();}),
-        field('Weather',[['','From entry abilities'],...vals(['Clear','Sun','Rain','Sand','Snow'])],f.weather || '',v=>{f.weather=v;update();}),
+        field('Weather',[['','From entry abilities'],...vals(['Clear','Sun','Rain','Sand',Planner.rules(state.game)==='ss'?'Hail':'Snow'])],f.weather || '',v=>{f.weather=v;update();}),
         field('Terrain',[['','From entry abilities'],...vals(['Clear','Electric','Grassy','Psychic','Misty'])],f.terrain || '',v=>{f.terrain=v;update();}),
         checkbox('Trick Room',f.trickRoom,v=>{f.trickRoom=v;update();}));
     for(const side of Planner.sides){
         const flags=f[side] || (f[side]={});title(box,side==='you'?'Your side':'Opponent’s side');
         if(f.doubles){
-            const id=f[side+'Partner'],ally=dex().species[id];
+            const id=f[side+'Partner'],ally=id && dex().species[Planner.speciesId(id)];
             box.append(btn('wide','Partner · '+(ally?ally.name:'Choose Pokémon'),()=>searchList('Choose partner',allSpecies().filter(m=>m.id!==p()[side]),m=>{
                 f[side+'Partner']=m.id;f[side+'Ability']=dex().species[m.id].abilities[0];delete f[side+'BenchTurn'];update();
             },{back:fieldSheet,placeholder:'Search Pokémon or form'})));

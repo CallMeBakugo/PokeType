@@ -5,7 +5,8 @@ const path = require('path');
 const {Dex} = require('@pkmn/dex');
 const {Generations} = require('@pkmn/data');
 const calc = require('@smogon/calc');
-const sv = new Generations(Dex).get(9);
+const gens = new Generations(Dex);
+const sv = gens.get(9), ss = gens.get(8);
 const source = process.argv[2];
 const output = path.join(__dirname, '../assets/battle/catalog.js');
 
@@ -18,15 +19,22 @@ const champFormats = blocks('formats-data');
 const champMoves = blocks('moves');
 const atlasSource = fs.readFileSync(path.join(source, 'client-data.ts'), 'utf8').split('export const BattlePokemonIconIndexesLeft')[0].split('export const BattlePokemonIconIndexes:')[1];
 const icons = Object.fromEntries([...atlasSource.matchAll(/^\s*(\w+): (\d+)(?: \+ (\d+))?,/gm)].map(m => [m[1], +m[2] + Number(m[3] || 0)]));
-const result = {ch: {species: {}, moves: {}}, sv: {species: {}, moves: {}}};
+const result = {ch: {species: {}, moves: {}}, sv: {species: {}, moves: {}}, ss: {species: {}, moves: {}}};
 const ids = text => [...text.matchAll(/^\t\t\t(\w+): \[/gm)].map(x => x[1]);
 
-function register(game, mon, moves) {
+function learnHint(sources,gen) {
+    const local=(sources || []).filter(code=>code[0]===String(gen)).map(code=>code.slice(1));
+    const levels=local.filter(code=>/^L[0-9]+$/.test(code)).map(code=>Number(code.slice(1)));
+    const machine=local.includes('M');
+    if(levels.length) return 'L'+Math.min(...levels)+(machine?'M':'');
+    return machine?'M':local.includes('T')?'T':local.includes('E')?'E':'-';
+}
+function register(game, mon, moves, learnset) {
     const dex = result[game];
-    const cg = calc.Generations.get(game === 'ch' ? 0 : 9);
+    const cg = calc.Generations.get(game === 'ch' ? 0 : game === 'ss' ? 8 : 9);
     const legal = [];
     for (const id of [...new Set(moves)].sort()) {
-        const move = Dex.moves.get(id);
+        const move = (game === 'ss' ? Dex.forGen(8) : Dex).moves.get(id);
         if (!move.exists) continue;
         const patch = game === 'ch' ? champMoves[id] || '' : '';
         if (/^\t\tisNonstandard: "Past"/m.test(patch)) continue;
@@ -54,6 +62,7 @@ function register(game, mon, moves) {
     dex.species[mon.id] = {
         name: mon.name, icon: icons[mon.id] || mon.num, types: mon.types, stats: mon.baseStats, weight: mon.weightkg,
         abilities: [...new Set(Object.values(mon.abilities).filter(Boolean))], moves: legal,
+        ...(learnset ? {learn:legal.map(id=>learnHint(learnset[id],cg.num)).join(' ')} : {}),
         ...((mon.requiredItem || mon.requiredItems?.[0]) ? {item: mon.requiredItem || mon.requiredItems[0]} : {})
     };
 }
@@ -74,10 +83,15 @@ function register(game, mon, moves) {
         if (mon.id === 'smeargle') {
             for (const m of sv.moves) if (!m.flags.nosketch && !m.isZ && !m.isMax && !m.isNonstandard && !['struggle','chatter','revivalblessing','darkvoid'].includes(m.id)) moves.push(m.id);
         }
-        register('sv', mon, moves);
+        register('sv', mon, moves, (await sv.learnsets.get(mon.name))?.learnset || {});
+    }
+    for (const mon of ss.species) {
+        if (mon.num < 1 || mon.isNonstandard || mon.forme === 'Gmax' || mon.canGigantamax && mon.id.endsWith('gmax')) continue;
+        const pool = await ss.learnsets.learnable(mon.name, 'Galar');
+        if (pool) register('ss', mon, Object.keys(pool).filter(id => ss.moves.get(id) && !ss.moves.get(id).isNonstandard), (await ss.learnsets.get(mon.name))?.learnset || {});
     }
     for (const [game, dex] of Object.entries(result)) {
-        dex.items = (game === 'ch' ? [...calc.Generations.get(0).items] : [...sv.items].filter(item => !item.isNonstandard && item.gen <= 9))
+        dex.items = (game === 'ch' ? [...calc.Generations.get(0).items] : [...(game === 'ss' ? ss : sv).items].filter(item => !item.isNonstandard))
             .map(item => item.name).sort();
         console.log(game, Object.keys(dex.species).length, 'species/forms,', Object.keys(dex.moves).length, 'moves.');
     }

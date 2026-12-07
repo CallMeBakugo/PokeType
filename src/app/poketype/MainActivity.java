@@ -37,6 +37,10 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (getClass()==MainActivity.class && Intent.ACTION_MAIN.equals(getIntent().getAction()) && getIntent().hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            startActivity(new Intent(this,DuelActivity.class).putExtra("companion",true));
+            finish(); return;
+        }
         if (this instanceof WidgetDetailActivity) {
             widget = getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, Target.APP);
             if (!BattleWidget.owns(this, widget)) { finish(); return; }
@@ -55,7 +59,7 @@ public class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle b) {
         super.onSaveInstanceState(b);
         b.putBoolean("neutral", neutral);
-        b.putInt("scroll", scroll.getScrollY());
+        b.putInt("scroll", scroll==null?0:scroll.getScrollY());
         b.putInt("slot", openSlot);
     }
 
@@ -110,6 +114,8 @@ public class MainActivity extends Activity {
         if (!detail) {
             gap(body,14);
             LinearLayout modes = row(); modes.setBackground(bg(PANEL,13)); pad(modes,4,4); body.addView(modes);
+            TextView pocket=text("Companion",14,TEXT,"sans-serif-medium"); pocket.setGravity(Gravity.CENTER); pocket.setMinHeight(dp(36));
+            button(pocket,PANEL,10,()->startActivity(new Intent(this,DuelActivity.class).putExtra("companion",true))); stretch(modes,pocket);
             TextView types = text("Types",14,INK,"sans-serif-medium"); types.setGravity(Gravity.CENTER); types.setMinHeight(dp(36));
             types.setBackground(bg(LIME,10)); stretch(modes,types);
             TextView battle = text("Battle",14,TEXT,"sans-serif-medium"); battle.setGravity(Gravity.CENTER); battle.setMinHeight(dp(36));

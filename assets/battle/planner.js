@@ -40,14 +40,22 @@ const Planner = (() => {
     function newBattle(p) {
         checkpoint(p,true); p.notes={}; p.seen=[]; p.turn={you:{},foe:{}}; p.field={};
     }
-    function items(game) { return BattleDex[game].items; }
+    const games={ch:'Pokémon Champions',sv:'Pokémon Scarlet',violet:'Pokémon Violet',sword:'Pokémon Sword',shield:'Pokémon Shield'};
+    function rules(game) { return game==='violet'?'sv':game==='sword'||game==='shield'?'ss':game; }
+    function speciesId(slot) {return slot.split('~')[0];}
+    function nextSlot(team,id) {
+        if(!team.includes(id)) return id;
+        let n=2; while(team.includes(id+'~'+n)) n++;
+        return id+'~'+n;
+    }
+    function items(game) { return BattleDex[rules(game)].items; }
     function teraOptions(id) {
         if(id.startsWith('ogerpon')) return [id.includes('wellspring')?'Water':id.includes('hearthflame')?'Fire':id.includes('cornerstone')?'Rock':'Grass'];
         if(id.startsWith('terapagos')) return [];
         return types;
     }
     function readTeam(text,game) {
-        const dex=BattleDex[game], blocks=text.trim().split(/\n\s*\n/), team=[];
+        const dex=BattleDex[rules(game)], blocks=text.trim().split(/\n\s*\n/), team=[];
         if(!text.trim() || blocks.length>6) throw Error('Paste one to six sets, with a blank line between Pokémon.');
         for(const block of blocks) {
             const lines=block.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
@@ -56,8 +64,9 @@ const Planner = (() => {
             const id=fold(name), m=dex.species[id];
             if(!m) throw Error(name+' is unavailable in this game.');
             const fail=msg=>{throw Error(m.name+' · '+msg);};
-            if(team.some(slot=>slot.id===id)) fail('this roster accepts one set per form.');
+            const slotId=nextSlot(team.map(slot=>slot.id),id);
             const b={ability:m.abilities[0],profile:'neutral',moves:[]};
+            if(label!==name) b.nickname=label.slice(0,label.lastIndexOf('(')).trim().slice(0,24);
             const gender=header[0].match(/\(([MF])\)$/);
             if(gender) b.gender=gender[1];
             if(header[1]){
@@ -92,16 +101,16 @@ const Planner = (() => {
                     if(tag!=='IVs' && Object.values(table).reduce((a,b)=>a+b,0)>(game==='ch'?66:510)) fail('too many training points');
                     b[tag==='IVs'?'ivs':'evs']=table;
                 } else if(tag==='Tera Type'){
-                    if(game!=='sv' || !teraOptions(id).includes(value)) fail('unsupported Tera type '+value);
+                    if(rules(game)!=='sv' || !teraOptions(id).includes(value)) fail('unsupported Tera type '+value);
                     b.tera=value;
                 } else if(tag==='Level') {
                     if(!/^\d+$/.test(value) || +value<1 || +value>100) fail('invalid level');
-                    // All matchups use the level-50 battle rules.
+                    b.level=game==='ch'?50:+value;
                 } else if(tag==='Shiny') { /* Cosmetic. */ }
                 else fail('unsupported line “'+line+'”');
             }
             if(!b.moves.length) fail('add at least one move');
-            team.push({id,build:b});
+            team.push({id:slotId,build:b});
         }
         return team;
     }
@@ -131,5 +140,5 @@ const Planner = (() => {
         return (b.finish||0)-(a.finish||0) || ((a.finish && b.finish)?(b.priority-a.priority || Number(a.cost)-Number(b.cost)):0)
             || b.score-a.score || b.accuracy-a.accuracy || a.name.localeCompare(b.name);
     }
-    return {sides,types,stats,natures,setup,note,checkpoint,undo,switchTo,newBattle,items,teraOptions,readTeam,effectiveAccuracy,order,rank,clone};
+    return {games,rules,speciesId,nextSlot,sides,types,stats,natures,setup,note,checkpoint,undo,switchTo,newBattle,items,teraOptions,readTeam,effectiveAccuracy,order,rank,clone};
 })();

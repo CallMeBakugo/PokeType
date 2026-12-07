@@ -34,11 +34,14 @@ function fighter(side) {
     const v=btn('fighter '+(mine?'mine':'foe'),'',()=>pickSpecies(side));
     v.setAttribute('aria-label','Change '+(mine?'your Pokémon':'opponent')+', '+m.name);
     v.append(el('span','eyebrow',mine?'Your Pokémon':'Opponent'),el('span','arrow','▾'),face(m,1.8),
-        el('span','fighter-name',m.name),el('div','types',m.types.join(' / ')));
+        el('span','fighter-name',m.name),el('div','types','Lv. '+m.level+' · '+m.types.join(' / ')));
     return v;
 }
 function rerank(save=true) {
-    summary=B.battle(state);
+    Journey.trail(state);
+    summary=B.battle(state);partyAdvice=Journey.advise(state);
+    const pick=partyAdvice[0];
+    if(pick && pick.move) summary.partyPick=pick.label+' · '+pick.move.name;
     if(save) PokeType.save(JSON.stringify({state,summary}));
     render();
 }
@@ -66,7 +69,7 @@ function alertLimit() {
     $('sheet-body').append(el('p','blurb','Unmark a confirmed move before recording a different one.'));
 }
 function render(){
-    renderTurn();
+    renderTurn();if(pocketMode)renderPocket();
     $('game').value=state.game;
     $('match').replaceChildren(fighter('you'),fighter('foe'));
     $('highlights').replaceChildren(highlights('you'),highlights('foe'));
@@ -99,7 +102,7 @@ function render(){
 }
 function sheet(title,back) {
     if(!layer) lastFocus=document.activeElement;
-    layer=title;returnTo=back || null;
+    layer=title;returnTo=back || null;$('sheet-back').hidden=!returnTo;
     $('overlay').hidden=false;$('sheet-title').textContent=title;$('sheet-body').replaceChildren();
     $('sheet-body').scrollTop=0;document.body.style.overflow='hidden';
     $('desk').setAttribute('inert','');$('desk').setAttribute('aria-hidden','true');$('close').focus({preventScroll:true});
@@ -140,7 +143,7 @@ function pickSpecies(side) {
     const items=Object.entries(dex().species).map(([id,m])=>({id,name:m.name,icon:m.icon,detail:m.types.join(' / ')}))
         .sort((a,b)=>a.name.localeCompare(b.name));
     searchList(side==='you'?'Your Pokémon':'Opponent Pokémon',items,o=>{
-        B.setSpecies(state,side,o.id);limit=20;closeSheet(true);rerank();
+        B.setSpecies(state,side,o.id);if(side==='foe')p().foeChosen=true;limit=20;closeSheet(true);rerank();
     },{placeholder:'Search Pokémon or form'});
 }
 function field(label,values,selected,onChange) {
@@ -149,34 +152,7 @@ function field(label,values,selected,onChange) {
     s.value=selected;s.onchange=()=>onChange(s.value);group.append(caption,s);return group;
 }
 function editBuild(side) {
-    const b=B.build(state,side);
-    let draft=Planner.clone(b);
-    const m=mon(side);
-    const draw=()=>{
-        sheet(m.name+' build');
-        const box=$('sheet-body');box.append(el('p','blurb',side==='you'?'Choose the moves you have equipped.':'Choose an example set. Record observed moves to confirm them.'));
-        draft.moves.forEach((id,i)=>{
-            const move=dex().moves[id],row=btn('slot-row','',()=>{
-                const items=m.moves.map(k=>{
-                    const move=dex().moves[k];
-                    return {id:k,name:move.name,detail:move.type+' · '+move.cat,disabled:draft.moves.includes(k)&&k!==id};
-                }).sort((a,b)=>a.name.localeCompare(b.name));
-                searchList('Replace '+move.name,items,o=>{draft.moves[i]=o.id;draw();},{back:draw});
-            });
-            row.append(el('em','',String(i+1)),el('strong','',move.name),el('small','',move.type+'  ›'));box.append(row);
-        });
-        if(draft.moves.length<4 && draft.moves.length<m.moves.length) box.append(btn('wide','Add a move',()=>searchList('Add a move',m.moves.filter(id=>!draft.moves.includes(id)).map(id=>({id,name:dex().moves[id].name})),o=>{draft.moves.push(o.id);draw();},{back:draw})));
-        box.append(btn('wide','Held item · '+(m.item || draft.item || 'None'),()=>{
-            if(m.item) return;
-            chooseItem(draft.item,item=>{draft.item=item;draw();},draw);
-        }));
-        box.lastChild.disabled=!!m.item;
-        if(draft.evs || draft.nature || draft.ivs) box.append(el('p','blurb',trainingLabel(draft)));
-        box.append(field('Ability',m.abilities.map(a=>[a,a]),draft.ability,v=>{draft.ability=v;}),
-            field('Training',(draft.evs || draft.nature?[['imported','Imported spread']]:[]).concat(Object.entries(B.profiles).map(([k,v])=>[k,v[0]])),draft.evs || draft.nature?'imported':draft.profile,v=>{if(v==='imported')return;draft.profile=v;delete draft.evs;delete draft.nature;draw();}),
-            btn('save','Save build',()=>{B.saveBuild(state,side,draft);closeSheet(true);rerank();}),
-            btn('wide','Use starter build',()=>{draft=B.starter(state,side);draw();}));
-    };draw();
+    profileEditor(side,p()[side]);
 }
 function record() {
     const items=mon('foe').moves.map(id=>({id,name:dex().moves[id].name,
@@ -187,7 +163,7 @@ function record() {
 function rules(){
     sheet('Battle assumptions');
     const b=$('sheet-body');for(const t of [
-        'Each range gives damage on a hit at level 50. A KO estimate compares rolls with the entered HP. Percent entries round to the nearest HP. The active builds start at full HP.',
+        'Ranges use each saved level. Champions uses level 50. Sword and Shield model ordinary, non-Dynamax attacks. A KO estimate compares rolls with the entered HP. Percent entries round to the nearest HP. The active builds start at full HP.',
         'Finishing moves rank by estimated one-hit KO chance with accuracy, then priority and recoil or recharge. Other attacks rank by damage. Accuracy assumes ordinary conditions and no accuracy or evasion stages. Variable hit counts can give a range without exact odds.',
         'Turn order compares the two selected moves using priority, Speed and Trick Room. Flinches, random turn-order effects, forced moves, critical hits and a full sequence of actions are outside the estimate. Status moves have no damage ranking.',
         'Use Field for weather, terrain, screens, doubles and switch-in hazards. Doubles estimates one attacker against one target and assumes spread moves have multiple targets. Switch focus to look at a partner. Passive partner effects include Friend Guard, Battery, Power Spot, Steely Spirit and Flower Gift.',
@@ -199,13 +175,14 @@ $('types').onclick=()=>PokeType.types();$('pin').onclick=()=>PokeType.pin();
 $('mine').onclick=()=>switchTab('you');$('theirs').onclick=()=>switchTab('foe');
 $('edit').onclick=()=>editBuild(tab);$('rules').onclick=rules;
 $('more').onclick=()=>{limit+=30;render();};
-$('close').onclick=()=>closeSheet();$('overlay').onclick=e=>{if(e.target===$('overlay'))closeSheet();};
+$('sheet-back').onclick=()=>closeSheet();$('close').onclick=()=>closeSheet(true);$('overlay').onclick=e=>{if(e.target===$('overlay'))closeSheet(true);};
 $('game').onchange=e=>{state.game=e.target.value;limit=20;rerank();};
 document.addEventListener('keydown',e=>{if(e.key==='Escape' && closeSheet())e.preventDefault();});
 window.refreshBattle=()=>{
     const saved=JSON.parse(PokeType.load());
-    if(!state || JSON.stringify(saved.state)!==JSON.stringify(state)) {
-        state=saved.state;rerank(false);
-        if(JSON.stringify(summary)!==JSON.stringify(saved.summary)) PokeType.save(JSON.stringify({state,summary}));
+    const incoming=JSON.stringify(saved.state);
+    if(!state || incoming!==JSON.stringify(state) || saved.summary.partyPick!==summary.partyPick) {
+        state=B.migrate(saved.state);rerank(false);
+        if(JSON.stringify(summary)!==JSON.stringify(saved.summary) || JSON.stringify(state)!==incoming) PokeType.save(JSON.stringify({state,summary}));
     }
 };

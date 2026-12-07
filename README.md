@@ -1,20 +1,30 @@
 # PokeType
 
-PokeType is an offline Android battle reference with a type matchup widget and a head-to-head Battle widget. It supports Android 9 and later. The app requests zero Android permissions.
+PokeType is an offline Android party companion with type and battle widgets. It supports Android 9 and later. The app requests zero Android permissions.
 
 ## Install
 
 [Add PokeType to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/CallMeBakugo/PokeType) or [download the signed APK from GitHub Releases](https://github.com/CallMeBakugo/PokeType/releases/latest). To add it manually in Obtainium, paste `https://github.com/CallMeBakugo/PokeType` as the source URL.
 
+## Rotom companion
+
+Open the app, select **Pokémon Scarlet**, **Violet**, **Sword**, **Shield** or **Champions**, and tap **Add Pokémon**. Each title remembers its own party, opponent, next challenge and badges. When upgrading from 1.2, the previous shared Scarlet / Violet party and builds are copied into both titles once.
+
+- Enter a nickname, level, nature, ability, held item and one to four moves for each party member. The **Training** tab edits all six EVs and IVs and shows the resulting stats. Unspecified story levels default to 50, EVs to zero and IVs to 31. Champions uses level 50 and its stat-point system. Multiple party members of the same species can have distinct builds.
+- Tap a teammate to edit it, level it up, or mark it unavailable. Use **Choose opponent** to enter a species and level. **Opponent profile** lets you edit its moves and training.
+- **Compare party** recommends a teammate and an equipped damaging move. It weighs one-hit KO chances, priority, Speed, projected retaliation and expected damage. Free entry and switching during a live turn give different estimates. Bench members start at full HP and take applicable hazards. The live-turn switch estimate also charges the strongest projected incoming roll before choosing the next attack. The current or revealed opposing build controls the projection.
+- **Gym prep** tracks each game's Gym Leaders and badges, or any of the 18 types for practice. Check equipped attacks, resistances, shared weaknesses and a move your party could learn. Move suggestions give the level, machine, tutor or egg source when the bundled learnset identifies it. A Ground or Rock attack can give a non-Water party an answer to Fire. The report uses a single defensive type and assumes ordinary typing and listed passive abilities. A leader's individual opponents, alternate types and move access at your current story point require separate consideration.
+- **Party checkup** shows targets with no super-effective attack equipped, types covered by only one teammate, and shared weaknesses without a resistant teammate. Larger Battle widgets also show Rotom’s party pick.
+
 ## Battle
 
-Open **Battle** to compare two Pokémon. The first matchup is Pidgeot versus Charizard in Pokémon Champions. The game selector also includes Scarlet / Violet. The bundled catalogs contain 380 Champions species and forms and 871 Scarlet / Violet species and forms. Each game remembers its matchup.
+Open **Battle** to compare two Pokémon. The first matchup is Pidgeot versus Charizard in Pokémon Champions. The bundled catalogs contain 380 Champions, 871 Scarlet / Violet and 773 Sword / Shield species and forms. Each game remembers its matchup.
 
 ### Plan a turn
 
 Tap either Pokémon to choose a species or form. Under **Moves**, select a side and tap **Edit build** to change its moves, ability, training or held item. Starter sets are examples. A build with fewer than four moves can gain moves through the editor.
 
-Tap either **HP bar** to enter remaining HP or estimate a percentage. The same sheet controls status, stat stages, Champions Mega Evolution for supported base species, and ordinary Scarlet / Violet Terastallization. All calculations use level 50. Percent entries are rounded to the nearest HP and marked approximate.
+Tap either **HP bar** to enter remaining HP or estimate a percentage. The same sheet controls status, stat stages, Champions Mega Evolution for supported base species, and ordinary Scarlet / Violet Terastallization. Story titles use the entered level on each side. Champions uses level 50. Percent entries are rounded to the nearest HP and marked approximate.
 
 Each damaging move shows a range in HP and percent of maximum HP. A possible finisher also shows its one-hit KO odds when the roll distribution supports the estimate. Accuracy, priority, charge, recharge and recoil can change the recommendation. For example, a neutral, untrained Champions Pidgeot’s Quick Attack deals 24–28 HP to the default Charizard. At 20 HP it finishes on every roll, acts before Charizard’s ordinary attacks and avoids Brave Bird’s recoil. Equip Quick Attack to see it in the rankings.
 
@@ -22,7 +32,7 @@ Tap **Turn order** to compare any two displayed moves. Priority resolves first, 
 
 ### Teams and scouting
 
-- **Team** holds up to six Pokémon per game. Add members individually, or paste Showdown sets and review them before replacing the team. The importer checks species, moves, abilities, items and training. It accepts Scarlet / Violet EVs, IVs and ordinary Tera types, or Champions SPs. Imported levels are normalized to 50.
+- **Team** holds up to six Pokémon per game. Add members individually, or paste Showdown sets and review them before replacing the team. The importer checks species, moves, abilities, items and training. It accepts story-game EVs, IVs and levels, ordinary Tera types in Scarlet / Violet, or Champions SPs.
 - The switch-in list compares team members against the opponent’s observed moves. Until a move is recorded, it uses the selected opponent build. Each row shows entry-hazard damage and HP left after the strongest single incoming roll. Bench members start at full HP.
 - **Notebook** records up to four moves per opponent, plus its revealed ability and item. Selecting the same opponent again restores those observations within this battle. **New battle** clears the live conditions and observations for a rematch. **Undo** restores the most recent notebook action. Teams and builds are saved per game.
 - **Scout all moves** expands the opponent’s rankings to its game-specific learnset. The threat card prioritizes confirmed damaging moves. Four confirmed moves narrow the list to those four.
@@ -31,7 +41,7 @@ Tap **Turn order** to compare any two displayed moves. Priority resolves first, 
 
 ### Calculation scope
 
-Results describe a single hit or attacking move under the chosen conditions. They assume each battler can act. Accuracy-adjusted odds are estimates. Variable hit counts and special moves can yield conditional ranges. Priority ties use Speed, and equal Speed is labeled as a tie. Random turn-order effects, end-of-turn healing or residual damage, full four-action doubles sequences, and ranked-format team validation are outside this calculation. Stellar Tera and Terapagos transformations are outside the Tera selector.
+Results describe a single hit or attacking move under the chosen conditions. They assume each battler can act. Accuracy-adjusted odds are estimates. Variable hit counts and special moves can yield conditional ranges. Priority ties use Speed, and equal Speed is labeled as a tie. Random turn-order effects, end-of-turn healing or residual damage, full four-action doubles sequences, and ranked-format team validation are outside this calculation. Stellar Tera and Terapagos transformations are outside the Tera selector. Sword and Shield estimates cover ordinary battles, before Dynamax and Gigantamax.
 
 ## Type widget
 
@@ -58,7 +68,9 @@ Run `node tests/battle.cjs --full` to evaluate every listed attacker/move combin
 
 ## Battle data and artwork
 
-- The Champions roster and move pools use [Pokémon Showdown revision 992df22](https://github.com/smogon/pokemon-showdown/tree/992df22beea6b6338e2a3f939b4e1f00c7625109/data/mods/champions). Scarlet / Violet uses the roster and Paldea learnset filter in [@pkmn/data and @pkmn/dex 0.11.0](https://github.com/pkmn/ps). These catalogs describe the games' move pools independently of ranked-season team restrictions.
+- Gym specialties and version-specific challenges follow the [Galar Gym Leaders](https://swordshield.pokemon.com/en-us/people-galar-region/gym-leaders/), [Sword and Shield version differences](https://swordshield.pokemon.com/en-ca/gameplay/version-exclusives/) and [Paldea Gym Leaders](https://press.pokemon.com/en/OVER-ONE-THOUSAND-POKEMON-ACROSS-THE-FRANCHISE-NOW-DISCOVERED).
+
+- The Champions roster and move pools use [Pokémon Showdown revision 992df22](https://github.com/smogon/pokemon-showdown/tree/992df22beea6b6338e2a3f939b4e1f00c7625109/data/mods/champions). Sword / Shield and Scarlet / Violet use their generation-specific rosters and Galar and Paldea learnset filters in [@pkmn/data and @pkmn/dex 0.11.0](https://github.com/pkmn/ps). These catalogs describe the games' move pools independently of ranked-season team restrictions.
 - Damage uses the two upstream browser bundles from [@smogon/calc 0.12.0](https://github.com/smogon/damage-calc). The APK contains license notices in `assets/battle/licenses/`.
 - The bundled [Pokémon Showdown menu sprite sheet](https://play.pokemonshowdown.com/sprites/pokemonicons-sheet.png) uses the [client's form index](https://github.com/smogon/pokemon-showdown-client/blob/master/play.pokemonshowdown.com/src/battle-dex-data.ts). Pokémon character designs and game artwork belong to their respective owners.
 

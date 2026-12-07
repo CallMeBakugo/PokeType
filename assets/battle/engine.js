@@ -1,7 +1,7 @@
 /* Battle state, legal move selection and local damage estimates. */
 'use strict';
 const Battle = (() => {
-    const games = {ch: 'Pokémon Champions', sv: 'Scarlet / Violet'};
+    const games = Planner.games;
     const profiles = {
         neutral: ['Untrained', 'Serious'],
         physical: ['Physical attacker', 'Adamant', 'atk', 'spe'],
@@ -38,12 +38,21 @@ const Battle = (() => {
         return {game:'ch', games:{ch:{you:'pidgeot',foe:'charizard',seen:[],scout:false},
             sv:{you:'pikachu',foe:'charizard',seen:[],scout:false}}, builds:{}};
     }
-    function dex(s) { return BattleDex[s.game]; }
-    function pair(s) { return Planner.setup(s.games[s.game]); }
-    function species(s,side) { return dex(s).species[pair(s)[side]]; }
+    function migrate(s) {
+        if(s.games.violet) return s;
+        s.games.violet=Planner.clone(s.games.sv);
+        for(const [key,value] of Object.entries(s.builds)) {
+            if(key.startsWith('sv/')) s.builds['violet/'+key.slice(3)]=Planner.clone(value);
+        }
+        for(const game of ['sword','shield']) s.games[game]={you:'sobble',foe:'vulpix',seen:[],scout:false};
+        return s;
+    }
+    function dex(s) { return BattleDex[Planner.rules(s.game)]; }
+    function pair(s) { return Planner.setup(migrate(s).games[s.game]); }
+    function species(s,side) { return dex(s).species[Planner.speciesId(pair(s)[side])]; }
     function key(s,side) { return [s.game,side,pair(s)[side]].join('/'); }
     function starter(s,side) {
-        const id = pair(s)[side], mon = species(s,side), moves = dex(s).moves;
+        const id = Planner.speciesId(pair(s)[side]), mon = species(s,side), moves = dex(s).moves;
         const pick = (examples[id] || []).filter(id => mon.moves.includes(id));
         const score = id => {
             const m = moves[id];
@@ -67,7 +76,7 @@ const Battle = (() => {
     function build(s,side) { return s.builds[key(s,side)] || starter(s,side); }
     function saveBuild(s,side,b) { s.builds[key(s,side)] = b; }
     function setSpecies(s,side,id) {
-        if (!dex(s).species[id] || pair(s)[side] === id) return;
+        if (!dex(s).species[Planner.speciesId(id)] || pair(s)[side] === id) return;
         const p=pair(s);
         if(p.field.doubles && p.field[side+'Partner']===id){
             focusPartner(s,side);
@@ -78,9 +87,9 @@ const Battle = (() => {
     }
     function focusPartner(s,side) {
         const p=pair(s),f=p.field,id=f[side+'Partner'];
-        if(!f.doubles || !dex(s).species[id] || id===p[side]) return;
+        if(!f.doubles || !id || !dex(s).species[Planner.speciesId(id)] || id===p[side]) return;
         const previous=p[side],oldTurn=p.turn[side],oldAbility=pokemon(s,side).ability;
-        const bench=f[side+'BenchTurn'] || {}, ability=f[side+'Ability'] || dex(s).species[id].abilities[0];
+        const bench=f[side+'BenchTurn'] || {}, ability=f[side+'Ability'] || dex(s).species[Planner.speciesId(id)].abilities[0];
         const flags=f[side] || (f[side]={}), protect=flags.isProtected;
         Planner.switchTo(p,side,id);
         p.turn[side]=Object.assign({},bench,{doublesAbility:ability});
@@ -98,7 +107,7 @@ const Battle = (() => {
         else return false;
         return true;
     }
-    function generation(s) { return calc.Generations.get(s.game === 'ch' ? 0 : 9); }
+    function generation(s) { return calc.Generations.get(s.game === 'ch' ? 0 : Planner.rules(s.game)==='ss' ? 8 : 9); }
     function megaForms(s,side) {
         if(s.game!=='ch') return [];
         const name=species(s,side).name+'-Mega';
@@ -115,20 +124,20 @@ const Battle = (() => {
         const m=mega?dex(s).species[t.mega]:baseMon;
         let ability=mega?m.abilities[0]:observed.ability || (p.field.doubles && t.doublesAbility) || b.ability;
         const item=m.item || (observed.item==='(none)'?'':observed.item || b.item);
-        const teraType=s.game==='sv' && Planner.teraOptions(p[side]).includes(t.tera)?t.tera:undefined;
+        const teraType=Planner.rules(s.game)==='sv' && Planner.teraOptions(Planner.speciesId(p[side])).includes(t.tera)?t.tera:undefined;
         let name=m.name;
         if(teraType && p[side].startsWith('ogerpon')) {
             name=m.name==='Ogerpon'?'Ogerpon-Teal-Tera':m.name+'-Tera';
             ability=generation(s).species.get(calc.toID(name)).abilities[0];
         }
-        const mon=new calc.Pokemon(generation(s),name,{level:50,ability,gender:b.gender,nature:b.nature || profile[1],evs:b.evs || evs,ivs:b.ivs,
+        const mon=new calc.Pokemon(generation(s),name,{level:s.game==='ch'?50:b.level || 50,ability,gender:b.gender,nature:b.nature || profile[1],evs:b.evs || evs,ivs:b.ivs,
             item,teraType,status:t.status,boosts:t.boosts,moves:b.moves.map(id=>dex(s).moves[id].name),
             overrides:{baseStats:m.stats,types:m.types,weightkg:m.weight,abilities:{0:ability}}});
         if(t.hp>0) mon.originalCurHP=Math.max(1,Math.min(mon.maxHP(),t.unit==='%'?Math.round(mon.maxHP()*t.hp/100):t.hp));
         return mon;
     }
     function fieldFor(s,a,b) {
-        const weather = {Drought:'Sun',Drizzle:'Rain','Sand Stream':'Sand','Snow Warning':'Snow','Orichalcum Pulse':'Sun'};
+        const weather = {Drought:'Sun',Drizzle:'Rain','Sand Stream':'Sand','Snow Warning':Planner.rules(s.game)==='ss'?'Hail':'Snow','Orichalcum Pulse':'Sun'};
         const terrain = {'Electric Surge':'Electric','Hadron Engine':'Electric','Grassy Surge':'Grassy','Misty Surge':'Misty','Psychic Surge':'Psychic'};
         const f=pair(s).field;
         const field = new calc.Field({gameType:f.doubles?'Doubles':'Singles',attackerSide:f.you,defenderSide:f.foe});
@@ -144,7 +153,8 @@ const Battle = (() => {
         if(f.doubles){
             // Only the selected partner's passive effects that the damage engine supports.
             for(const [side,team] of [['you',field.attackerSide],['foe',field.defenderSide]]){
-                const ally=dex(s).species[f[side+'Partner']];
+                const allyId=f[side+'Partner'];
+                const ally=allyId && dex(s).species[Planner.speciesId(allyId)];
                 if(!ally) continue;
                 const ability=f[side+'Ability'] || ally.abilities[0];
                 const boost={'Friend Guard':'isFriendGuard',Battery:'isBattery','Power Spot':'isPowerSpot','Steely Spirit':'isSteelySpirit','Flower Gift':'isFlowerGift'}[ability];
@@ -231,6 +241,7 @@ const Battle = (() => {
         }
         const successive=['populationbomb','tripleaxel','triplekick'].includes(id) && !a.hasAbility('Skill Link');
         const gated=charge || !!conditional[id] && !(id==='belch' && s.game==='ch');
+        row.delayed=!!charge; row.conditional=!!gated;
         row.cost=!!(recoil || data.faint || data.recharge);
         row.ko=ko; row.finish=gated || successive?0:(ko || 0)*row.accuracy/100;
         if(blocked) notes.unshift('Protect');
@@ -271,7 +282,7 @@ const Battle = (() => {
             const rows=moves.map(id=>evaluate(s,id,a,b,direction)).sort(Planner.rank);
             const speed=calc.calculate(generation(s),a,b,new calc.Move(generation(s),'Protect'),direction).attacker.stats.spe;
             const active=dex(s).species[calc.toID(a.name)] || mon;
-            sides[side]={name:active.name,icon:active.icon,types:a.teraType?[a.teraType]:active.types,rows,hp:a.curHP(),max:a.maxHP(),speed};
+            sides[side]={name:active.name,icon:active.icon,types:a.teraType?[a.teraType]:active.types,level:a.level,rows,hp:a.curHP(),max:a.maxHP(),speed};
         }
         return sides;
     }
@@ -310,5 +321,5 @@ const Battle = (() => {
         const rows=summary[side].rows,p=pair(s);
         return side==='foe' && p.seen.length===4 ? rows.filter(r=>p.seen.includes(r.id)) : rows;
     }
-    return {games,profiles,fresh,dex,pair,species,key,starter,build,saveBuild,setSpecies,mark,battle,visible,threat,switches,pokemon,hazardLoss,megaForms,focusPartner,sendIn};
+    return {games,migrate,generation,profiles,fresh,dex,pair,species,key,starter,build,saveBuild,setSpecies,mark,battle,visible,threat,switches,pokemon,hazardLoss,megaForms,focusPartner,sendIn};
 })();
