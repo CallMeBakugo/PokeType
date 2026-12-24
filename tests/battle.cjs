@@ -115,6 +115,20 @@ trip.builds['sword/you/sobble']={level:24,ability:'Torrent',moves:['waterpulse']
 const before=JSON.stringify(trip),coach=J.advise(trip);
 assert.equal(coach[0].slot,'sobble');assert.equal(coach[0].move.id,'waterpulse');assert.equal(coach[0].level,24);
 assert.equal(JSON.stringify(trip),before);
+// The widget gets the recommended species and move, even for a nicknamed bench member.
+{
+    const state=P.clone(trip);
+    state.builds['sword/you/sobble']=P.readTeam('Bubbles (Sobble)\nLevel: 24\n- Water Pulse','sword')[0].build;
+    let saved;
+    const desk={Battle:B,Journey:J,partyAdvice:[],window:{},Element:class {},
+        document:{getElementById:()=>({}),addEventListener(){}},
+        PokeType:{load:()=>JSON.stringify({state,summary:{}}),save:data=>{saved=JSON.parse(data);}}};
+    vm.runInNewContext(fs.readFileSync(path.join(root,'desk.js'),'utf8'),desk);
+    desk.render=()=>{};
+    desk.window.refreshBattle();
+    assert.equal(desk.partyAdvice[0].label,'Bubbles');
+    assert.equal(saved.summary.partyPick,'Sobble · Water Pulse');
+}
 trail.mode='switch';const switchCoach=J.advise(trip).find(x=>x.slot==='sobble');assert.ok(switchCoach.entryHit>0);
 let report=J.coverage(trip,'Fire');assert.equal(report.hits[0].slot,'sobble');assert.equal(report.resists[0].slot,'sobble');assert.deepEqual(Array.from(report.weak),['Grookey']);
 trail.resting=['sobble'];assert.equal(J.advise(trip)[0].slot,'grookey');assert.equal(J.coverage(trip,'Fire').hits.length,0);
