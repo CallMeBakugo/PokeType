@@ -41,7 +41,7 @@ function rerank(save=true) {
     Journey.trail(state);
     summary=B.battle(state);partyAdvice=Journey.advise(state);
     const pick=partyAdvice[0];
-    if(pick && pick.move) summary.partyPick=pick.label+' · '+pick.move.name;
+    if(pick && pick.move) summary.partyPick=Journey.member(state,pick.slot).name+' · '+pick.move.name;
     if(save) PokeType.save(JSON.stringify({state,summary}));
     render();
 }
