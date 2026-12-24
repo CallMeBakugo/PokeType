@@ -61,7 +61,7 @@ public final class DuelWidget extends AppWidgetProvider {
                 if(DuelStore.seen(known,expected)) {
                     for(int i=0;i<known.length();i++) if(expected.equals(known.getString(i))) {known.remove(i);break;}
                 } else if(known.length()<4) known.put(expected);
-                data.getJSONObject("summary").remove("partyPick");
+                data.getJSONObject("summary").remove("speciesPick");
                 DuelStore.write(c,data,true);
             } else {
                 DuelStore.prefs(c).edit().putInt(side+id,(page+1)%rows.length()).apply();
@@ -115,7 +115,8 @@ public final class DuelWidget extends AppWidgetProvider {
         String gameTitle=summary.optString("gameTitle",legacyTitle);
         v.setTextViewText(R.id.duel_brand,"PokeType · "+gameTitle);
         if(alternates>0) {
-            String pick=summary.optString("partyPick");
+            // Pre-1.5 saves can contain nicknames in partyPick. Wait for a fresh calculation.
+            String pick=summary.optString("speciesPick");
             v.setTextViewText(R.id.duel_party,"Rotom · "+pick);
             v.setViewVisibility(R.id.duel_party,pick.isEmpty()?android.view.View.GONE:android.view.View.VISIBLE);
             Intent intent=new Intent(c,DuelActivity.class).setData(Uri.parse("poketype://party/"+id)).putExtra("companion",true)

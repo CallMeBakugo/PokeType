@@ -119,15 +119,17 @@ assert.equal(JSON.stringify(trip),before);
 {
     const state=P.clone(trip);
     state.builds['sword/you/sobble']=P.readTeam('Bubbles (Sobble)\nLevel: 24\n- Water Pulse','sword')[0].build;
+    const legacy={partyPick:'Bubbles · Water Pulse'};
     let saved;
     const desk={Battle:B,Journey:J,partyAdvice:[],window:{},Element:class {},
         document:{getElementById:()=>({}),addEventListener(){}},
-        PokeType:{load:()=>JSON.stringify({state,summary:{}}),save:data=>{saved=JSON.parse(data);}}};
+        PokeType:{load:()=>JSON.stringify({state,summary:legacy}),save:data=>{saved=JSON.parse(data);}}};
     vm.runInNewContext(fs.readFileSync(path.join(root,'desk.js'),'utf8'),desk);
     desk.render=()=>{};
     desk.window.refreshBattle();
     assert.equal(desk.partyAdvice[0].label,'Bubbles');
-    assert.equal(saved.summary.partyPick,'Sobble · Water Pulse');
+    assert.equal(saved.summary.speciesPick,'Sobble · Water Pulse');
+    assert.equal(saved.summary.partyPick,undefined);
 }
 trail.mode='switch';const switchCoach=J.advise(trip).find(x=>x.slot==='sobble');assert.ok(switchCoach.entryHit>0);
 let report=J.coverage(trip,'Fire');assert.equal(report.hits[0].slot,'sobble');assert.equal(report.resists[0].slot,'sobble');assert.deepEqual(Array.from(report.weak),['Grookey']);

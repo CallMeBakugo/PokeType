@@ -41,7 +41,7 @@ function rerank(save=true) {
     Journey.trail(state);
     summary=B.battle(state);partyAdvice=Journey.advise(state);
     const pick=partyAdvice[0];
-    if(pick && pick.move) summary.partyPick=Journey.member(state,pick.slot).name+' · '+pick.move.name;
+    if(pick && pick.move) summary.speciesPick=Journey.member(state,pick.slot).name+' · '+pick.move.name;
     if(save) PokeType.save(JSON.stringify({state,summary}));
     render();
 }
@@ -181,7 +181,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape' && closeSheet())e.pr
 window.refreshBattle=()=>{
     const saved=JSON.parse(PokeType.load());
     const incoming=JSON.stringify(saved.state);
-    if(!state || incoming!==JSON.stringify(state) || saved.summary.partyPick!==summary.partyPick) {
+    if(!state || incoming!==JSON.stringify(state) || saved.summary.speciesPick!==summary.speciesPick) {
         state=B.migrate(saved.state);rerank(false);
         if(JSON.stringify(summary)!==JSON.stringify(saved.summary) || JSON.stringify(state)!==incoming) PokeType.save(JSON.stringify({state,summary}));
     }
