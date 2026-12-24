@@ -110,7 +110,9 @@ function importSheet(){
         let parsed;try{parsed=Planner.readTeam(area.value,state.game);}catch(e){err.textContent=e.message;return;}
         sheet('Review team',importSheet);const body=$('sheet-body');
         for(const slot of parsed){
-            const m=dex().species[Planner.speciesId(slot.id)];body.append(el('h3','section-name',m.name+' · Lv. '+(slot.build.level || 50)),el('p','blurb',[slot.build.ability,slot.build.item,trainingLabel(slot.build)].filter(Boolean).join(' · ')),el('p','subtle',slot.build.moves.map(id=>dex().moves[id].name).join(' / ')));
+            const m=dex().species[Planner.speciesId(slot.id)];
+            const name=slot.build.nickname?slot.build.nickname+' ('+m.name+')':m.name;
+            body.append(el('h3','section-name',name+' · Lv. '+(slot.build.level || 50)),el('p','blurb',[slot.build.ability,slot.build.item,trainingLabel(slot.build)].filter(Boolean).join(' · ')),el('p','subtle',slot.build.moves.map(id=>dex().moves[id].name).join(' / ')));
         }
         body.append(btn('save','Use this team',()=>{
             p().team=parsed.map(x=>x.id);

@@ -130,6 +130,20 @@ assert.equal(JSON.stringify(trip),before);
     assert.equal(desk.partyAdvice[0].label,'Bubbles');
     assert.equal(saved.summary.speciesPick,'Sobble · Water Pulse');
     assert.equal(saved.summary.partyPick,undefined);
+    assert.ok(!JSON.stringify(saved.summary).includes('Bubbles'));
+
+    // Review must show which nickname belongs to which build before saving.
+    const nodes=[];
+    desk.Planner=P;
+    desk.pocketMode=true;
+    desk.sheet=()=>{nodes.length=0;};
+    desk.document.getElementById=()=>({append:(...items)=>nodes.push(...items)});
+    desk.document.createElement=tag=>({tag,setAttribute(){}});
+    vm.runInNewContext(fs.readFileSync(path.join(root,'controls.js'),'utf8'),desk);
+    desk.importSheet();
+    nodes.find(n=>n.tag==='textarea').value='Bubbles (Sobble)\nLevel: 24\n- Water Pulse\n\nSobble\nLevel: 7\n- Water Pulse';
+    nodes.find(n=>n.textContent==='Review team').onclick();
+    assert.deepEqual(nodes.filter(n=>n.tag==='h3').map(n=>n.textContent),['Bubbles (Sobble) · Lv. 24','Sobble · Lv. 7']);
 }
 trail.mode='switch';const switchCoach=J.advise(trip).find(x=>x.slot==='sobble');assert.ok(switchCoach.entryHit>0);
 let report=J.coverage(trip,'Fire');assert.equal(report.hits[0].slot,'sobble');assert.equal(report.resists[0].slot,'sobble');assert.deepEqual(Array.from(report.weak),['Grookey']);
