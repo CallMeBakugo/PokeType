@@ -1,15 +1,27 @@
 <resources>
     <string name="app_name">PokeType</string>
     <string name="widget_desc">Choose a target’s types and see the best and worst moves.</string>
-    <color name="ink">#151A22</color>
+    <string name="theme">Theme</string>
+    <string-array name="themes">
+        <item>Hackerman</item>
+        <item>Green</item>
+        <item>Catppuccin</item>
+    </string-array>
     <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/ink</item>
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#CAF395</item>
+        <item name="android:colorAccent">@color/launcher_mark</item>
         <item name="android:statusBarColor">@color/ink</item>
         <item name="android:navigationBarColor">@color/ink</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
+    </style>
+    <style name="PaletteDialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">?attr/ptAccent</item>
+        <item name="android:colorBackground">?attr/ptPanel</item>
+        <item name="android:colorBackgroundFloating">?attr/ptPanel</item>
+        <item name="android:textColorPrimary">?attr/ptText</item>
+        <item name="android:textColorSecondary">?attr/ptSecondary</item>
     </style>
     <string name="duel_desc">Compare two Pokémon, browse their moves and record what your opponent uses.</string>
 </resources>

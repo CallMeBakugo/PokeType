@@ -16,14 +16,16 @@ import org.json.*;
 /** Hosts packaged battle data and controls on a private WebView origin. */
 public final class DuelActivity extends Activity {
     private WebView web;
+    private android.widget.FrameLayout frame;
+    private Palette palette;
+    private volatile String webColors;
     private static final String ORIGIN="https://poketype.invalid";
     private static final String START=ORIGIN+"/battle/index.html";
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        frame=new android.widget.FrameLayout(this);
         web=new WebView(this);
-        web.setBackgroundColor(0xff151a22);
-        android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
-        frame.setBackgroundColor(0xff151a22);
+        applyTheme();
         frame.addView(web, new android.widget.FrameLayout.LayoutParams(-1,-1));
         if(android.os.Build.VERSION.SDK_INT>=30) {
             getWindow().setDecorFitsSystemWindows(false);
@@ -52,7 +54,23 @@ public final class DuelActivity extends Activity {
         web.addJavascriptInterface(new Local(), "PokeType");
         setContentView(frame); web.loadUrl(START+(getIntent().getBooleanExtra("companion",false)?"#companion":""));
     }
+    private void applyTheme() {
+        palette=Palette.current(this);
+        palette.apply(this);
+        int background=Palette.color(this,R.attr.ptBackground);
+        frame.setBackgroundColor(background);
+        web.setBackgroundColor(background);
+        // theme.js reads the initial colors before the first paint. Update in place after that.
+        boolean update = webColors != null;
+        webColors=Palette.webColors(this);
+        if (update) web.evaluateJavascript("window.applyTheme && window.applyTheme()",null);
+    }
     public final class Local {
+        @JavascriptInterface public String webColors() { return webColors; }
+        @JavascriptInterface public String themeLabel() { return getString(R.string.theme); }
+        @JavascriptInterface public void chooseTheme() {
+            runOnUiThread(()->Palette.choose(DuelActivity.this,DuelActivity.this::applyTheme));
+        }
         @JavascriptInterface public String load() { return DuelStore.read(DuelActivity.this); }
         @JavascriptInterface public void save(String json) {
             try {
@@ -76,7 +94,11 @@ public final class DuelActivity extends Activity {
         super.onNewIntent(intent); setIntent(intent);
         web.evaluateJavascript("window.showBattleMode && window.showBattleMode("+intent.getBooleanExtra("companion",false)+")",null);
     }
-    @Override protected void onResume(){super.onResume();if(web!=null)web.evaluateJavascript("window.refreshBattle && window.refreshBattle()",null);}
+    @Override protected void onResume() {
+        super.onResume();
+        if(palette!=Palette.current(this)) applyTheme();
+        if(web!=null) web.evaluateJavascript("window.refreshBattle && window.refreshBattle()",null);
+    }
     @Override public void onBackPressed(){web.evaluateJavascript("window.closeBattleSheet && window.closeBattleSheet()",r->{if(!"true".equals(r))finish();});}
     @Override protected void onDestroy(){web.removeJavascriptInterface("PokeType");web.destroy();super.onDestroy();}
 }

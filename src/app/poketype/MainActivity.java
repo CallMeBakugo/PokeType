@@ -23,10 +23,10 @@ import android.widget.TextView;
 
 import java.util.List;
 
+import static app.poketype.R.attr.*;
+
 public class MainActivity extends Activity {
-    private static final int BG = 0xff151a22, PANEL = 0xff242c37, CHIP = 0xff303a47,
-            TEXT = 0xfff5f1e7, MUTED = 0xffb6bec6, LIME = 0xffcaf395, INK = 0xff18241a,
-            AVOID = 0xff372b29, PEACH = 0xffffd1bb, LINE = 0xff584440;
+    private Palette palette;
     private static final int FILL = -1, WRAP = -2;
     private int widget = Target.APP, openSlot;
     private boolean neutral;
@@ -45,6 +45,8 @@ public class MainActivity extends Activity {
             widget = getIntent().getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, Target.APP);
             if (!BattleWidget.owns(this, widget)) { finish(); return; }
         }
+        palette = Palette.current(this);
+        palette.apply(this);
         target = new Target(this, widget);
         neutral = state != null && state.getBoolean("neutral");
         draw();
@@ -58,9 +60,11 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if(target!=null && target.kanto!=DuelStore.prefs(this).getBoolean("kantoChart",false)){
-            target=new Target(this,widget);draw();
-        }
+        if (target == null) return;
+        boolean chartChanged = target.kanto != DuelStore.prefs(this).getBoolean("kantoChart",false);
+        if (chartChanged) target = new Target(this,widget);
+        if (palette != Palette.current(this)) applyTheme();
+        else if (chartChanged) draw();
     }
 
     @Override protected void onSaveInstanceState(Bundle b) {
@@ -70,6 +74,17 @@ public class MainActivity extends Activity {
         b.putInt("slot", openSlot);
     }
 
+    private void applyTheme() {
+        int pos = scroll.getScrollY(), slot = openSlot;
+        if (slot != 0) { picker.setOnDismissListener(null); picker.dismiss(); }
+        palette = Palette.current(this);
+        palette.apply(this);
+        draw();
+        scroll.post(() -> scroll.scrollTo(0, pos));
+        if (slot != 0) choose(slot);
+    }
+
+    private int color(int attr) { return Palette.color(this, attr); }
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     private LinearLayout col() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
     private LinearLayout row() { LinearLayout l = new LinearLayout(this); l.setGravity(Gravity.CENTER_VERTICAL); return l; }
@@ -81,7 +96,7 @@ public class MainActivity extends Activity {
         GradientDrawable d = new GradientDrawable(); d.setColor(fill); d.setCornerRadius(dp(r)); return d;
     }
     private void button(View v, int fill, int r, Runnable click) {
-        v.setBackground(new RippleDrawable(ColorStateList.valueOf(0x357e8995), bg(fill,r), null));
+        v.setBackground(new RippleDrawable(ColorStateList.valueOf(color(ptRipple)), bg(fill,r), null));
         v.setFocusable(true); v.setOnClickListener(w -> click.run());
     }
     private TextView text(String s, int size, int color, String family) {
@@ -99,7 +114,7 @@ public class MainActivity extends Activity {
     }
 
     private void draw() {
-        scroll = new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(BG);
+        scroll = new ScrollView(this); scroll.setFillViewport(true); scroll.setBackgroundColor(color(ptBackground));
         scroll.setClipToPadding(false);
         scroll.setOnApplyWindowInsetsListener((v,i) -> {
             if (android.os.Build.VERSION.SDK_INT >= 30) {
@@ -113,59 +128,62 @@ public class MainActivity extends Activity {
         setContentView(scroll);
         LinearLayout head = row(); body.addView(head);
         ImageView mark = new ImageView(this); mark.setImageResource(R.drawable.mark); head.addView(mark,lp(25,25)); gap(head,8);
-        stretch(head,text("PokeType",21,TEXT,"sans-serif-medium"));
+        stretch(head,text("PokeType",21,color(ptText),"sans-serif-medium"));
+        TextView theme = text(getString(R.string.theme),14,color(ptAccent),"sans-serif-medium");
+        pad(theme,10,0); theme.setGravity(Gravity.CENTER); theme.setMinHeight(dp(44));
+        button(theme,color(ptPanel),24,() -> Palette.choose(this,this::applyTheme)); head.addView(theme); gap(head,6);
         boolean detail = widget != Target.APP;
-        TextView pin = text(detail ? "Back to widget" : "+  Add widget",14,LIME,"sans-serif-medium");
-        pad(pin,14,0); pin.setGravity(Gravity.CENTER); pin.setMinHeight(dp(44));
-        button(pin,PANEL,24,() -> { if (detail) finish(); else pin(); }); head.addView(pin);
+        TextView pin = text(detail ? "Back to widget" : "+  Add widget",14,color(ptAccent),"sans-serif-medium");
+        pad(pin,10,0); pin.setGravity(Gravity.CENTER); pin.setMinHeight(dp(44));
+        button(pin,color(ptPanel),24,() -> { if (detail) finish(); else pin(); }); head.addView(pin);
         if (!detail) {
             gap(body,14);
-            LinearLayout modes = row(); modes.setBackground(bg(PANEL,13)); pad(modes,4,4); body.addView(modes);
-            TextView pocket=text("Companion",14,TEXT,"sans-serif-medium"); pocket.setGravity(Gravity.CENTER); pocket.setMinHeight(dp(36));
-            button(pocket,PANEL,10,()->startActivity(new Intent(this,DuelActivity.class).putExtra("companion",true))); stretch(modes,pocket);
-            TextView types = text("Types",14,INK,"sans-serif-medium"); types.setGravity(Gravity.CENTER); types.setMinHeight(dp(36));
-            types.setBackground(bg(LIME,10)); stretch(modes,types);
-            TextView battle = text("Battle",14,TEXT,"sans-serif-medium"); battle.setGravity(Gravity.CENTER); battle.setMinHeight(dp(36));
-            button(battle,PANEL,10,() -> startActivity(new Intent(this,DuelActivity.class))); stretch(modes,battle);
+            LinearLayout modes = row(); modes.setBackground(bg(color(ptPanel),13)); pad(modes,4,4); body.addView(modes);
+            TextView pocket=text("Companion",14,color(ptText),"sans-serif-medium"); pocket.setGravity(Gravity.CENTER); pocket.setMinHeight(dp(36));
+            button(pocket,color(ptPanel),10,()->startActivity(new Intent(this,DuelActivity.class).putExtra("companion",true))); stretch(modes,pocket);
+            TextView types = text("Types",14,color(ptOnAccent),"sans-serif-medium"); types.setGravity(Gravity.CENTER); types.setMinHeight(dp(36));
+            types.setBackground(bg(color(ptAccent),10)); stretch(modes,types);
+            TextView battle = text("Battle",14,color(ptText),"sans-serif-medium"); battle.setGravity(Gravity.CENTER); battle.setMinHeight(dp(36));
+            button(battle,color(ptPanel),10,() -> startActivity(new Intent(this,DuelActivity.class))); stretch(modes,battle);
         }
         gap(body,20);
-        body.addView(text(target.kanto?"Kanto target Pokémon":"Target Pokémon",29,TEXT,"sans-serif-medium"));
+        body.addView(text(target.kanto?"Kanto target Pokémon":"Target Pokémon",29,color(ptText),"sans-serif-medium"));
         gap(body,12);
         LinearLayout slots = row(); body.addView(slots); slot(slots,Target.FIRST,target.first); gap(slots,8); slot(slots,Target.SECOND,target.second);
         gap(body,20);
         result(true); gap(body,10); result(false); gap(body,10);
         List<Type> ordinary = Matchups.moves(target.first,target.second,Matchups.NEUTRAL,target.kanto);
-        LinearLayout other = col(); other.setBackground(bg(PANEL,17)); body.addView(other);
-        TextView toggle = text("Neutral moves  ·  " + ordinary.size() + (neutral ? "    ▴" : "    ▾"),15,TEXT,"sans-serif-medium");
+        LinearLayout other = col(); other.setBackground(bg(color(ptPanel),17)); body.addView(other);
+        TextView toggle = text("Neutral moves  ·  " + ordinary.size() + (neutral ? "    ▴" : "    ▾"),15,color(ptText),"sans-serif-medium");
         pad(toggle,16,14); toggle.setMinHeight(dp(48)); toggle.setGravity(Gravity.CENTER_VERTICAL);
-        button(toggle,PANEL,17,() -> { int pos = scroll.getScrollY(); neutral = !neutral; draw(); scroll.post(() -> scroll.scrollTo(0,pos)); });
+        button(toggle,color(ptPanel),17,() -> { int pos = scroll.getScrollY(); neutral = !neutral; draw(); scroll.post(() -> scroll.scrollTo(0,pos)); });
         other.addView(toggle);
         if (neutral) {
             Flow f = new Flow(this,dp(5));
-            for (Type type : ordinary) chip(f,type,CHIP,TEXT);
+            for (Type type : ordinary) chip(f,type,color(ptChip),color(ptText));
             LinearLayout.LayoutParams area = lp(FILL,WRAP); area.setMargins(dp(14),0,dp(14),dp(14)); other.addView(f,area);
         }
-        TextView rules = text("Battle rules  ⓘ",14,MUTED,"sans-serif");
+        TextView rules = text("Battle rules  ⓘ",14,color(ptSecondary),"sans-serif");
         pad(rules,5,12); rules.setMinHeight(dp(48)); rules.setGravity(Gravity.CENTER);
-        button(rules,BG,10,this::rules); body.addView(rules);
+        button(rules,color(ptBackground),10,this::rules); body.addView(rules);
     }
 
     private void slot(LinearLayout slots, int which, Type type) {
         LinearLayout cell = col(); pad(cell,12,12);
-        button(cell,PANEL,15,() -> choose(which));
-        cell.addView(caption(which == Target.FIRST ? "PRIMARY TYPE" : "SECOND TYPE", MUTED));
+        button(cell,color(ptPanel),15,() -> choose(which));
+        cell.addView(caption(which == Target.FIRST ? "PRIMARY TYPE" : "SECOND TYPE", color(ptSecondary)));
         gap(cell,7);
-        int color = type == null ? MUTED : type.color;
+        int tint = color(type == null ? ptSecondary : type.colorAttr);
         LinearLayout val = row(); cell.addView(val);
-        TextView name = text(type == null ? "Add type" : type.label,18,color,"sans-serif-medium");
-        icon(name,type,color,17); stretch(val,name); val.addView(text("▾",13,MUTED,"sans-serif"));
+        TextView name = text(type == null ? "Add type" : type.label,18,tint,"sans-serif-medium");
+        icon(name,type,tint,17); stretch(val,name); val.addView(text("▾",13,color(ptSecondary),"sans-serif"));
         cell.setContentDescription((which == Target.FIRST ? "Primary" : "Second") + " target type, " + name.getText() + ". Change type.");
         stretch(slots,cell);
     }
 
     private void result(boolean good) {
-        int fg = good ? INK : PEACH;
-        LinearLayout box = col(); pad(box,16,15); box.setBackground(bg(good ? LIME : AVOID,18)); body.addView(box);
+        int fg = color(good ? ptOnAccent : ptWarning);
+        LinearLayout box = col(); pad(box,16,15); box.setBackground(bg(color(good ? ptAccent : ptAvoid),18)); body.addView(box);
         box.addView(caption(good ? "BEST MOVES" : "MOVES TO AVOID",fg));
         int count = 0;
         for (int factor : good ? Matchups.STRONG : Matchups.WEAK) {
@@ -173,13 +191,13 @@ public class MainActivity extends Activity {
             if (moves.isEmpty()) continue;
             gap(box,10);
             if (count++ > 0) {
-                View rule = new View(this); rule.setBackgroundColor(good ? 0xffa0c376 : LINE);
+                View rule = new View(this); rule.setBackgroundColor(color(good ? ptGoodLine : ptAvoidLine));
                 box.addView(rule, new LinearLayout.LayoutParams(FILL,dp(1))); gap(box,10);
             }
             LinearLayout line = row(); box.addView(line);
             line.addView(text(Matchups.multiplier(factor),27,fg,"sans-serif-medium"),lp(57,WRAP));
             Flow movesView = new Flow(this,dp(5)); stretch(line,movesView);
-            for (Type type : moves) chip(movesView,type,good ? 0xffb4dd82 : 0xff4c3934,fg);
+            for (Type type : moves) chip(movesView,type,color(good ? ptGoodChip : ptAvoidChip),fg);
         }
         if (count == 0) { gap(box,8); box.addView(text(good ? "No type weakness" : "No type resistance",16,fg,"sans-serif")); }
     }
@@ -195,10 +213,11 @@ public class MainActivity extends Activity {
         int column=0;
         for (Type type : Matchups.available(target.kanto)) {
             if (column++ % 3 == 0) { line = row(); list.addView(line); }
-            TextView item = text(type.label,14,type.color,"sans-serif-medium");
-            item.setGravity(Gravity.CENTER); item.setMinHeight(dp(46)); icon(item,type,type.color,14); pad(item,4,3);
+            int tint = color(type.colorAttr);
+            TextView item = text(type.label,14,tint,"sans-serif-medium");
+            item.setGravity(Gravity.CENTER); item.setMinHeight(dp(46)); icon(item,type,tint,14); pad(item,4,3);
             boolean selected = type == (which == Target.FIRST ? target.first : target.second);
-            button(item, selected ? 0xff414e5c : PANEL,10,() -> apply(which,type));
+            button(item, selected ? color(ptSelected) : color(ptPanel),10,() -> apply(which,type));
             boolean used = type == (which == Target.FIRST ? target.second : target.first);
             item.setEnabled(!used); item.setAlpha(used ? .42f : 1f);
             item.setContentDescription(type.label + (selected ? ", selected" : used ? ", already used" : ""));

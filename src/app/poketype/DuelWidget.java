@@ -107,7 +107,10 @@ public final class DuelWidget extends AppWidgetProvider {
     }
 
     private static RemoteViews layout(Context c,int id,JSONObject data,int alternates) throws JSONException {
-        RemoteViews v=new RemoteViews(c.getPackageName(),alternates==0?R.layout.duel_widget:R.layout.duel_widget_large);
+        Palette palette = Palette.current(c);
+        RemoteViews v=new RemoteViews(c.getPackageName(),alternates==0
+                ? palette.layout(R.layout.duel_widget, R.layout.green_duel_widget, R.layout.catppuccin_duel_widget)
+                : palette.layout(R.layout.duel_widget_large, R.layout.green_duel_widget_large, R.layout.catppuccin_duel_widget_large));
         JSONObject summary=data.getJSONObject("summary");
         String game=data.getJSONObject("state").getString("game");
         // Older saved summaries predate the display title.

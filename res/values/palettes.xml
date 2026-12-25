@@ -1,0 +1,278 @@
+<resources>
+    <!-- Static Android launch surfaces use the default palette. -->
+    <color name="ink">#0B0C16</color>
+    <color name="launcher_mark">#82FB9C</color>
+
+    <!-- These same attributes are exposed as CSS variables in the packaged WebView. -->
+    <declare-styleable name="WebPalette">
+        <attr name="ptBackground" format="color"/>
+        <attr name="ptPanel" format="color"/>
+        <attr name="ptLine" format="color"/>
+        <attr name="ptText" format="color"/>
+        <attr name="ptSecondary" format="color"/>
+        <attr name="ptAccent" format="color"/>
+        <attr name="ptWarning" format="color"/>
+        <attr name="ptError" format="color"/>
+        <attr name="ptOpponent" format="color"/>
+        <attr name="ptTap" format="color"/>
+        <attr name="ptOnAccent" format="color"/>
+        <attr name="ptField" format="color"/>
+        <attr name="ptMineEdge" format="color"/>
+        <attr name="ptFoeEdge" format="color"/>
+        <attr name="ptHeroText" format="color"/>
+        <attr name="ptTab" format="color"/>
+        <attr name="ptTabText" format="color"/>
+        <attr name="ptOverlay" format="color"/>
+        <attr name="ptSheet" format="color"/>
+        <attr name="ptSheetButton" format="color"/>
+        <attr name="ptSearchLine" format="color"/>
+        <attr name="ptSaveText" format="color"/>
+        <attr name="ptRow" format="color"/>
+        <attr name="ptHealth" format="color"/>
+        <attr name="ptTrack" format="color"/>
+        <attr name="ptCoach" format="color"/>
+        <attr name="ptCoachLine" format="color"/>
+        <attr name="ptCoachEdge" format="color"/>
+        <attr name="ptCoachText" format="color"/>
+        <attr name="ptCoachTarget" format="color"/>
+        <attr name="ptMark" format="color"/>
+    </declare-styleable>
+
+    <attr name="ptRipple" format="color"/>
+    <attr name="ptChip" format="color"/>
+    <attr name="ptAvoid" format="color"/>
+    <attr name="ptAvoidLine" format="color"/>
+    <attr name="ptGoodLine" format="color"/>
+    <attr name="ptGoodChip" format="color"/>
+    <attr name="ptAvoidChip" format="color"/>
+    <attr name="ptSelected" format="color"/>
+    <attr name="ptEmpty" format="color"/>
+    <attr name="ptDisabled" format="color"/>
+    <attr name="ptKeyText" format="color"/>
+    <attr name="ptSlot" format="color"/>
+    <attr name="ptWidgetInk" format="color"/>
+    <attr name="ptWidgetAvoid" format="color"/>
+    <attr name="ptTypeBug" format="color"/>
+    <attr name="ptTypeDark" format="color"/>
+    <attr name="ptTypeDragon" format="color"/>
+    <attr name="ptTypeElectric" format="color"/>
+    <attr name="ptTypeFairy" format="color"/>
+    <attr name="ptTypeFighting" format="color"/>
+    <attr name="ptTypeFire" format="color"/>
+    <attr name="ptTypeFlying" format="color"/>
+    <attr name="ptTypeGhost" format="color"/>
+    <attr name="ptTypeGrass" format="color"/>
+    <attr name="ptTypeGround" format="color"/>
+    <attr name="ptTypeIce" format="color"/>
+    <attr name="ptTypeNormal" format="color"/>
+    <attr name="ptTypePoison" format="color"/>
+    <attr name="ptTypePsychic" format="color"/>
+    <attr name="ptTypeRock" format="color"/>
+    <attr name="ptTypeSteel" format="color"/>
+    <attr name="ptTypeWater" format="color"/>
+
+    <style name="Hackerman">
+        <item name="android:colorAccent">?attr/ptAccent</item>
+        <item name="android:alertDialogTheme">@style/PaletteDialog</item>
+        <item name="ptBackground">@color/ink</item>
+        <item name="ptPanel">#151828</item>
+        <item name="ptLine">#2d3450</item>
+        <item name="ptText">#ddf7ff</item>
+        <item name="ptSecondary">#b5c5db</item>
+        <item name="ptAccent">@color/launcher_mark</item>
+        <item name="ptWarning">#7cf8f7</item>
+        <!-- Hackerman red is green. Use the accent for error messages. -->
+        <item name="ptError">#82FB9C</item>
+        <item name="ptOpponent">#1f253a</item>
+        <item name="ptTap">#5582FB9C</item>
+        <item name="ptOnAccent">#06060c</item>
+        <item name="ptField">#151828</item>
+        <item name="ptMineEdge">#4fe88f</item>
+        <item name="ptFoeEdge">#7cf8f7</item>
+        <item name="ptHeroText">#06060c</item>
+        <item name="ptTab">#1f253a</item>
+        <item name="ptTabText">#82FB9C</item>
+        <item name="ptOverlay">#BA06060c</item>
+        <item name="ptSheet">#151828</item>
+        <item name="ptSheetButton">#1f253a</item>
+        <item name="ptSearchLine">#6a6e95</item>
+        <item name="ptSaveText">#06060c</item>
+        <item name="ptRow">#1f253a</item>
+        <item name="ptHealth">#151828</item>
+        <item name="ptTrack">#2d3450</item>
+        <item name="ptCoach">#151828</item>
+        <item name="ptCoachLine">#2d3450</item>
+        <item name="ptCoachEdge">#50f7d4</item>
+        <item name="ptCoachText">#ddf7ff</item>
+        <item name="ptCoachTarget">#b5c5db</item>
+        <item name="ptMark">@color/launcher_mark</item>
+        <item name="ptRipple">#3582FB9C</item>
+        <item name="ptChip">#1f253a</item>
+        <item name="ptAvoid">#151828</item>
+        <item name="ptAvoidLine">#2d3450</item>
+        <item name="ptGoodLine">#287b51</item>
+        <item name="ptGoodChip">#9cf7c2</item>
+        <item name="ptAvoidChip">#1f253a</item>
+        <item name="ptSelected">#2d3450</item>
+        <item name="ptEmpty">#b5c5db</item>
+        <item name="ptDisabled">#6a6e95</item>
+        <item name="ptKeyText">#b5c5db</item>
+        <item name="ptSlot">#151828</item>
+        <item name="ptWidgetInk">#06060c</item>
+        <item name="ptWidgetAvoid">#1f253a</item>
+        <item name="ptTypeBug">#50f7d4</item>
+        <item name="ptTypeDark">#b5c5db</item>
+        <item name="ptTypeDragon">#cddbf4</item>
+        <item name="ptTypeElectric">#a4ffec</item>
+        <item name="ptTypeFairy">#85ff9d</item>
+        <item name="ptTypeFighting">#50f872</item>
+        <item name="ptTypeFire">#50f7a3</item>
+        <item name="ptTypeFlying">#c4d2ed</item>
+        <item name="ptTypeGhost">#86a7df</item>
+        <item name="ptTypeGrass">#4fe88f</item>
+        <item name="ptTypeGround">#9cf7c2</item>
+        <item name="ptTypeIce">#d1fffe</item>
+        <item name="ptTypeNormal">#ddf7ff</item>
+        <item name="ptTypePoison">#cddbf4</item>
+        <item name="ptTypePsychic">#85ff9d</item>
+        <item name="ptTypeRock">#50f7d4</item>
+        <item name="ptTypeSteel">#b5c5db</item>
+        <item name="ptTypeWater">#7cf8f7</item>
+    </style>
+
+    <style name="Green">
+        <item name="android:colorAccent">?attr/ptAccent</item>
+        <item name="android:alertDialogTheme">@android:style/Theme.Material.Dialog.Alert</item>
+        <item name="ptBackground">#151A22</item>
+        <item name="ptPanel">#242C37</item>
+        <item name="ptLine">#35414E</item>
+        <item name="ptText">#F5F1E7</item>
+        <item name="ptSecondary">#B6BEC6</item>
+        <item name="ptAccent">#CAF395</item>
+        <item name="ptWarning">#FFD1BB</item>
+        <item name="ptError">#FFD1BB</item>
+        <item name="ptOpponent">#46322E</item>
+        <item name="ptTap">#558D9A82</item>
+        <item name="ptOnAccent">#18241A</item>
+        <item name="ptField">#232C35</item>
+        <item name="ptMineEdge">#9EB779</item>
+        <item name="ptFoeEdge">#A88477</item>
+        <item name="ptHeroText">#1A291D</item>
+        <item name="ptTab">#44523E</item>
+        <item name="ptTabText">#E1F7C9</item>
+        <item name="ptOverlay">#BA080D15</item>
+        <item name="ptSheet">#202833</item>
+        <item name="ptSheetButton">#34404C</item>
+        <item name="ptSearchLine">#4A5662</item>
+        <item name="ptSaveText">#19251A</item>
+        <item name="ptRow">#28323E</item>
+        <item name="ptHealth">#202832</item>
+        <item name="ptTrack">#47515B</item>
+        <item name="ptCoach">#292F36</item>
+        <item name="ptCoachLine">#4F5153</item>
+        <item name="ptCoachEdge">#FFAC84</item>
+        <item name="ptCoachText">#D4D9DE</item>
+        <item name="ptCoachTarget">#BAC3CC</item>
+        <item name="ptMark">#CAF395</item>
+        <item name="ptRipple">#357E8995</item>
+        <item name="ptChip">#303A47</item>
+        <item name="ptAvoid">#372B29</item>
+        <item name="ptAvoidLine">#584440</item>
+        <item name="ptGoodLine">#A0C376</item>
+        <item name="ptGoodChip">#B4DD82</item>
+        <item name="ptAvoidChip">#4C3934</item>
+        <item name="ptSelected">#414E5C</item>
+        <item name="ptEmpty">#C1C6CB</item>
+        <item name="ptDisabled">#91959A</item>
+        <item name="ptKeyText">#B3BCC5</item>
+        <item name="ptSlot">#2A323E</item>
+        <item name="ptWidgetInk">#18231A</item>
+        <item name="ptWidgetAvoid">#49342F</item>
+        <item name="ptTypeBug">#B6CF69</item>
+        <item name="ptTypeDark">#BDB0BC</item>
+        <item name="ptTypeDragon">#C2A4FA</item>
+        <item name="ptTypeElectric">#F8D36E</item>
+        <item name="ptTypeFairy">#F2AED0</item>
+        <item name="ptTypeFighting">#F2A493</item>
+        <item name="ptTypeFire">#FFAB7C</item>
+        <item name="ptTypeFlying">#B9C3FA</item>
+        <item name="ptTypeGhost">#BAACF1</item>
+        <item name="ptTypeGrass">#A7D681</item>
+        <item name="ptTypeGround">#E3BC88</item>
+        <item name="ptTypeIce">#A2DAD9</item>
+        <item name="ptTypeNormal">#CABFBA</item>
+        <item name="ptTypePoison">#D8A3E7</item>
+        <item name="ptTypePsychic">#FDA5BD</item>
+        <item name="ptTypeRock">#D7C987</item>
+        <item name="ptTypeSteel">#A5CBD7</item>
+        <item name="ptTypeWater">#9EC9FB</item>
+    </style>
+
+    <style name="Catppuccin">
+        <item name="android:colorAccent">?attr/ptAccent</item>
+        <item name="android:alertDialogTheme">@style/PaletteDialog</item>
+        <item name="ptBackground">#1e1e2e</item>
+        <item name="ptPanel">#313244</item>
+        <item name="ptLine">#585b70</item>
+        <item name="ptText">#cdd6f4</item>
+        <item name="ptSecondary">#bac2de</item>
+        <item name="ptAccent">#89b4fa</item>
+        <item name="ptWarning">#f6b6ab</item>
+        <item name="ptError">#f38ba8</item>
+        <item name="ptOpponent">#45475a</item>
+        <item name="ptTap">#5589b4fa</item>
+        <item name="ptOnAccent">#101019</item>
+        <item name="ptField">#313244</item>
+        <item name="ptMineEdge">#a6e3a1</item>
+        <item name="ptFoeEdge">#f6b6ab</item>
+        <item name="ptHeroText">#101019</item>
+        <item name="ptTab">#45475a</item>
+        <item name="ptTabText">#cdd6f4</item>
+        <item name="ptOverlay">#BA101019</item>
+        <item name="ptSheet">#313244</item>
+        <item name="ptSheetButton">#45475a</item>
+        <item name="ptSearchLine">#6c7086</item>
+        <item name="ptSaveText">#101019</item>
+        <item name="ptRow">#45475a</item>
+        <item name="ptHealth">#313244</item>
+        <item name="ptTrack">#585b70</item>
+        <item name="ptCoach">#313244</item>
+        <item name="ptCoachLine">#585b70</item>
+        <item name="ptCoachEdge">#f6b6ab</item>
+        <item name="ptCoachText">#cdd6f4</item>
+        <item name="ptCoachTarget">#bac2de</item>
+        <item name="ptMark">#cba6f7</item>
+        <item name="ptRipple">#3589b4fa</item>
+        <item name="ptChip">#45475a</item>
+        <item name="ptAvoid">#313244</item>
+        <item name="ptAvoidLine">#585b70</item>
+        <item name="ptGoodLine">#585b70</item>
+        <item name="ptGoodChip">#94e2d5</item>
+        <item name="ptAvoidChip">#45475a</item>
+        <item name="ptSelected">#45475a</item>
+        <item name="ptEmpty">#bac2de</item>
+        <item name="ptDisabled">#6c7086</item>
+        <item name="ptKeyText">#bac2de</item>
+        <item name="ptSlot">#313244</item>
+        <item name="ptWidgetInk">#101019</item>
+        <item name="ptWidgetAvoid">#45475a</item>
+        <item name="ptTypeBug">#a6e3a1</item>
+        <item name="ptTypeDark">#bac2de</item>
+        <item name="ptTypeDragon">#cba6f7</item>
+        <item name="ptTypeElectric">#f9e2af</item>
+        <item name="ptTypeFairy">#f5c2e7</item>
+        <item name="ptTypeFighting">#f38ba8</item>
+        <item name="ptTypeFire">#f6b6ab</item>
+        <item name="ptTypeFlying">#cdd6f4</item>
+        <item name="ptTypeGhost">#cba6f7</item>
+        <item name="ptTypeGrass">#a6e3a1</item>
+        <item name="ptTypeGround">#f6b6ab</item>
+        <item name="ptTypeIce">#94e2d5</item>
+        <item name="ptTypeNormal">#cdd6f4</item>
+        <item name="ptTypePoison">#f5c2e7</item>
+        <item name="ptTypePsychic">#f38ba8</item>
+        <item name="ptTypeRock">#f9e2af</item>
+        <item name="ptTypeSteel">#bac2de</item>
+        <item name="ptTypeWater">#89b4fa</item>
+    </style>
+</resources>

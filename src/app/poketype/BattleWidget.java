@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.view.View;
+import android.view.ContextThemeWrapper;
 import android.util.SizeF;
 import android.os.Build;
 import java.util.LinkedHashMap;
@@ -74,8 +75,12 @@ public final class BattleWidget extends AppWidgetProvider {
     }
 
     static void render(Context context, int id) {
+        Palette palette = Palette.current(context);
+        context = new ContextThemeWrapper(context, palette.style);
         Target t = new Target(context, id);
-        RemoteViews compact = new RemoteViews(context.getPackageName(), t.slot == Target.CLOSED ? R.layout.widget : R.layout.picker);
+        RemoteViews compact = new RemoteViews(context.getPackageName(), t.slot == Target.CLOSED
+                ? palette.layout(R.layout.widget, R.layout.green_widget, R.layout.catppuccin_widget)
+                : palette.layout(R.layout.picker, R.layout.green_picker, R.layout.catppuccin_picker));
         if (t.slot != Target.CLOSED) {
             compact.setTextViewText(R.id.brand, t.slot == Target.FIRST ? "Primary type" : "Second type");
             action(context, compact, R.id.top_action, id, "slot", Target.CLOSED);
@@ -85,15 +90,17 @@ public final class BattleWidget extends AppWidgetProvider {
         if (Build.VERSION.SDK_INT >= 31) {
             Map<SizeF, RemoteViews> sizes = new LinkedHashMap<>();
             sizes.put(new SizeF(150, 110), compact);
-            sizes.put(new SizeF(220, 298), withKeys(context, id, t, 9));
-            sizes.put(new SizeF(220, 395), withKeys(context, id, t, 18));
+            sizes.put(new SizeF(220, 298), withKeys(context, id, t, palette, 9));
+            sizes.put(new SizeF(220, 395), withKeys(context, id, t, palette, 18));
             result = new RemoteViews(sizes);
         }
         AppWidgetManager.getInstance(context).updateAppWidget(id, result);
     }
 
-    private static RemoteViews withKeys(Context c, int id, Target t, int keys) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), keys == 9 ? R.layout.widget_keys_9 : R.layout.widget_keys_18);
+    private static RemoteViews withKeys(Context c, int id, Target t, Palette palette, int keys) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), keys == 9
+                ? palette.layout(R.layout.widget_keys_9, R.layout.green_widget_keys_9, R.layout.catppuccin_widget_keys_9)
+                : palette.layout(R.layout.widget_keys_18, R.layout.green_widget_keys_18, R.layout.catppuccin_widget_keys_18));
         overview(c, v, id, t, true);
         v.setTextViewText(R.id.edit_label, t.activeSlot == Target.FIRST ? "PICK PRIMARY TYPE" : "PICK SECOND TYPE");
         picker(c, v, id, t, t.activeSlot, keys, true);
@@ -117,7 +124,7 @@ public final class BattleWidget extends AppWidgetProvider {
     private static void setSlot(Context c, RemoteViews v, int id, int view, int slot, Type type, boolean inline) {
         String name = type == null ? "Add type" : type.label;
         v.setTextViewText(view, type == null ? "+ Add type" : name + " ▾");
-        v.setTextColor(view, type == null ? 0xffc1c6cb : type.color);
+        v.setTextColor(view, Palette.color(c, type == null ? R.attr.ptEmpty : type.colorAttr));
         v.setContentDescription(view, (slot == Target.FIRST ? "Primary" : "Second") + " target type, " + name + ". Tap to change.");
         action(c, v, view, id, inline ? "active" : "slot", slot);
     }
@@ -143,7 +150,7 @@ public final class BattleWidget extends AppWidgetProvider {
             boolean allowed = type != (first ? t.second : t.first);
             boolean selected = type == (first ? t.first : t.second);
             v.setTextViewText(KEYS[i], type.label + (selected ? " ✓" : ""));
-            v.setTextColor(KEYS[i], allowed ? type.color : 0xff91959a);
+            v.setTextColor(KEYS[i], Palette.color(c, allowed ? type.colorAttr : R.attr.ptDisabled));
             v.setBoolean(KEYS[i], "setEnabled", allowed);
             v.setContentDescription(KEYS[i], type.label + (selected ? ", selected" : allowed ? "" : ", already used"));
             if (allowed) action(c, v, KEYS[i], id, first ? "choose1" : "choose2", type.ordinal());
